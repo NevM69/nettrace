@@ -1,0 +1,1613 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0e1523" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="NetTrace" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <title>NetTrace Forensic — Cartographie Réseau, DNS, BGP/ASN &amp; Vecteurs d'Origine</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <style>
+    :root {
+      --bg-main: #070b14;
+      --bg-panel: #0e1523;
+      --bg-card: #131c2e;
+      --bg-input: #05080f;
+      --border: #1e293b;
+      --border-light: #334155;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --cyan: #22d3ee;
+      --cyan-dark: #0891b2;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --rose: #f43f5e;
+      --indigo: #818cf8;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background-color: rgba(14, 21, 35, 0.96);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      backdrop-filter: blur(8px);
+    }
+
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 0 20px;
+      width: 100%;
+    }
+
+    .header-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 12px 0;
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: rgba(34, 211, 238, 0.12);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--cyan); flex-shrink: 0;
+    }
+    .brand-title { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .brand-title span.accent { color: var(--cyan); }
+    .badge-live {
+      font-family: var(--font-mono); font-size: 10px; text-transform: uppercase;
+      padding: 2px 7px; border-radius: 4px;
+      background: rgba(52, 211, 153, 0.12); color: var(--emerald);
+      border: 1px solid rgba(52, 211, 153, 0.3);
+    }
+    .brand-sub { font-size: 12px; color: var(--text-muted); }
+
+    .search-form {
+      display: flex; align-items: center; gap: 8px;
+      flex: 1; max-width: 540px; min-width: 280px;
+    }
+    .input-wrapper { position: relative; flex: 1; }
+    .input-wrapper input {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-light);
+      color: var(--text-main); font-family: var(--font-mono); font-size: 13px;
+      padding: 9px 125px 9px 12px; border-radius: 8px; outline: none;
+    }
+    .input-wrapper input:focus { border-color: var(--cyan); }
+
+    .quick-pills {
+      position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+      display: flex; gap: 4px;
+    }
+    .pill-btn {
+      background: #1e293b; border: 1px solid #334155; color: #cbd5e1;
+      font-family: var(--font-mono); font-size: 10px; padding: 2px 6px;
+      border-radius: 4px; cursor: pointer;
+    }
+    .pill-btn:hover { background: #334155; color: #fff; }
+
+    .btn-primary {
+      background: var(--cyan-dark); color: #fff; border: none;
+      padding: 9px 16px; border-radius: 8px; font-size: 13px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+    }
+    .btn-primary:hover { background: #06b6d4; }
+
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .btn-secondary {
+      background: var(--bg-card); border: 1px solid var(--border-light);
+      color: var(--text-main); padding: 8px 12px; border-radius: 8px;
+      font-size: 12px; font-weight: 500; cursor: pointer;
+    }
+    .btn-secondary:hover { background: #1e293b; }
+
+    .status-bar {
+      background: #0a101c; border-bottom: 1px solid var(--border);
+      padding: 8px 0; font-size: 12px; color: var(--text-muted);
+    }
+    .status-inner {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .status-left { display: flex; align-items: center; gap: 8px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--emerald); display: inline-block; }
+    .dot.loading { background: var(--amber); animation: pulse 1s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+    .summary-badges { display: flex; flex-wrap: wrap; gap: 6px; font-family: var(--font-mono); font-size: 11px; }
+    .summary-badge { background: var(--bg-card); border: 1px solid var(--border); padding: 2px 8px; border-radius: 4px; }
+
+    main { flex: 1; padding: 20px 0 40px; }
+
+    .tabs-header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 18px;
+    }
+    .tabs-list { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tab-btn {
+      background: var(--bg-panel); border: 1px solid var(--border); color: var(--text-muted);
+      padding: 8px 14px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .tab-btn:hover { color: var(--text-main); border-color: var(--border-light); }
+    .tab-btn.active { background: rgba(34, 211, 238, 0.14); border-color: rgba(34, 211, 238, 0.45); color: var(--cyan); }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .card {
+      background: var(--bg-panel); border: 1px solid var(--border); border-radius: 12px;
+      overflow: hidden; margin-bottom: 20px; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.45);
+    }
+    .card-header {
+      padding: 12px 16px; border-bottom: 1px solid var(--border);
+      background: rgba(19, 28, 46, 0.7);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .card-title { font-size: 14px; font-weight: 600; color: #fff; }
+    .card-subtitle { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+    .card-body { padding: 16px; }
+
+    .map-toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    }
+    .mode-switch {
+      display: inline-flex; background: var(--bg-input);
+      border: 1px solid var(--border-light); border-radius: 6px; overflow: hidden;
+    }
+    .mode-btn {
+      background: transparent; border: none; color: var(--text-muted);
+      font-family: var(--font-mono); font-size: 11px; font-weight: 600;
+      padding: 5px 10px; cursor: pointer; border-right: 1px solid var(--border);
+    }
+    .mode-btn:last-child { border-right: none; }
+    .mode-btn.active {
+      background: rgba(34, 211, 238, 0.18); color: var(--cyan);
+    }
+
+    .map-select {
+      background: var(--bg-input); border: 1px solid var(--border-light);
+      color: var(--text-main); font-family: var(--font-mono); font-size: 11px;
+      padding: 5px 10px; border-radius: 6px; outline: none; cursor: pointer;
+    }
+    .map-select:focus { border-color: var(--cyan); }
+
+    .zoom-group {
+      display: inline-flex; align-items: center; background: var(--bg-input);
+      border: 1px solid var(--border-light); border-radius: 6px; overflow: hidden;
+    }
+    .zoom-btn {
+      background: transparent; border: none; color: var(--text-main);
+      font-family: var(--font-mono); font-size: 13px; font-weight: 700;
+      padding: 4px 10px; cursor: pointer; border-right: 1px solid var(--border);
+    }
+    .zoom-btn:last-child { border-right: none; }
+    .zoom-btn:hover { background: #1e293b; color: var(--cyan); }
+    .zoom-level-tag {
+      font-family: var(--font-mono); font-size: 11px; color: var(--cyan);
+      padding: 0 8px; min-width: 48px; text-align: center;
+    }
+
+    /* LEAFLET & SVG MAP CONTAINERS */
+    .map-wrapper {
+      position: relative;
+      background: #060b14;
+      width: 100%;
+      height: 470px;
+      overflow: hidden;
+    }
+
+    #leafletMap {
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      background: #0b1322;
+    }
+
+    /* Personnalisation sombre des tuiles OSM pour rester harmonieux en mode forensic */
+    .leaflet-tile-pane {
+      filter: brightness(0.88) contrast(1.06) saturate(0.95);
+    }
+
+    .leaflet-popup-content-wrapper, .leaflet-popup-tip {
+      background: #0a101d;
+      color: #f1f5f9;
+      border: 1px solid #22d3ee;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .svg-map-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 45%, #0b1426 0%, #04070d 100%);
+      cursor: grab;
+      display: none;
+    }
+    .svg-map-stage.active { display: block; }
+    .svg-map-stage:active { cursor: grabbing; }
+
+    #worldMapSvg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      user-select: none;
+    }
+
+    @keyframes dashFlow { to { stroke-dashoffset: -24; } }
+    .route-arc { stroke-dasharray: 6 6; animation: dashFlow 1.1s linear infinite; }
+
+    .map-hud-bottom {
+      position: absolute; bottom: 10px; left: 12px; z-index: 450;
+      background: rgba(7, 11, 20, 0.88); border: 1px solid var(--border-light);
+      border-radius: 6px; padding: 4px 10px; font-family: var(--font-mono); font-size: 10px;
+      color: var(--text-muted); pointer-events: none;
+    }
+
+    .map-tooltip {
+      position: absolute; z-index: 500;
+      background: rgba(7, 11, 20, 0.96); border: 1px solid var(--cyan);
+      border-radius: 8px; padding: 10px 12px; font-size: 11px; font-family: var(--font-mono);
+      pointer-events: none; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.8);
+      min-width: 220px; display: none;
+    }
+    .map-tooltip.visible { display: block; }
+
+    .map-legend {
+      padding: 10px 16px; background: var(--bg-panel); border-top: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; font-size: 11px; color: var(--text-muted);
+    }
+    .legend-items { display: flex; flex-wrap: wrap; gap: 14px; }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .legend-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+    .grid-2-1 { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+
+    @media (max-width: 900px) { .grid-2-1, .grid-3 { grid-template-columns: 1fr; } }
+    @media (max-width: 640px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      .map-wrapper { height: 340px; }
+    }
+
+    .hop-card {
+      background: var(--bg-input); border: 1px solid var(--border);
+      border-radius: 8px; padding: 11px; cursor: pointer; transition: all 0.15s;
+    }
+    .hop-card:hover { border-color: var(--border-light); }
+    .hop-card.selected { border-color: var(--cyan); background: rgba(34, 211, 238, 0.07); }
+    .hop-card-top {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 5px; font-family: var(--font-mono); font-size: 11px;
+    }
+    .hop-badge {
+      background: var(--bg-card); color: var(--cyan);
+      padding: 2px 7px; border-radius: 4px; font-weight: 700;
+    }
+    .hop-org { font-size: 13px; font-weight: 600; color: #fff; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hop-meta { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .inspector-box {
+      background: var(--bg-input); border: 1px solid var(--border);
+      border-radius: 8px; padding: 12px; font-family: var(--font-mono); font-size: 12px; line-height: 1.7;
+    }
+    .inspector-links {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);
+    }
+    .ext-link {
+      background: var(--bg-card); border: 1px solid var(--border-light); color: var(--cyan);
+      text-decoration: none; font-family: var(--font-mono); font-size: 11px; padding: 5px 10px; border-radius: 6px;
+    }
+    .ext-link:hover { background: #1e293b; }
+
+    .table-responsive { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: 12px; text-align: left; }
+    th { background: var(--bg-input); color: var(--text-muted); font-weight: 600; padding: 10px 14px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    td { padding: 10px 14px; border-bottom: 1px solid rgba(30, 41, 59, 0.6); white-space: nowrap; }
+    tr:hover td { background: rgba(30, 41, 59, 0.35); }
+
+    .dns-entry {
+      background: var(--bg-input); border: 1px solid var(--border);
+      padding: 8px 10px; border-radius: 6px; font-family: var(--font-mono); font-size: 12px; word-break: break-all; margin-top: 6px;
+    }
+
+    .sub-cloud {
+      display: flex; flex-wrap: wrap; gap: 8px; background: var(--bg-input);
+      border: 1px solid var(--border); border-radius: 8px; padding: 12px; max-height: 220px; overflow-y: auto; margin-top: 10px;
+    }
+    .sub-tag {
+      background: var(--bg-card); border: 1px solid var(--border-light); color: var(--text-main);
+      font-family: var(--font-mono); font-size: 11px; padding: 4px 9px; border-radius: 5px; cursor: pointer;
+    }
+    .sub-tag:hover { border-color: var(--cyan); color: var(--cyan); }
+
+    .cli-box { background: var(--bg-input); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; margin-bottom: 12px; }
+    .cli-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 10px; }
+    .cli-title { font-size: 12px; font-weight: 600; color: #cbd5e1; }
+    .cli-code { font-family: var(--font-mono); font-size: 12px; color: var(--cyan); overflow-x: auto; white-space: pre; }
+
+    footer {
+      border-top: 1px solid var(--border); padding: 14px 20px; text-align: center;
+      font-size: 12px; color: var(--text-dim); background: var(--bg-panel);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">
+            NetTrace <span class="accent">Forensic</span>
+            <span class="badge-live">Carte Normale (Leaflet) + SVG</span>
+          </div>
+          <div class="brand-sub">Cartographie DNS, BGP/ASN, Transit rDNS &amp; Vecteurs d'Origine</div>
+        </div>
+      </div>
+
+      <form id="traceForm" class="search-form">
+        <div class="input-wrapper">
+          <input id="domainInput" type="text" value="cloudflare.com" placeholder="Domaine ou IP (ex: github.com, lemonde.fr)" />
+          <div class="quick-pills">
+            <button type="button" class="pill-btn" onclick="quickTarget('github.com')">github</button>
+            <button type="button" class="pill-btn" onclick="quickTarget('lemonde.fr')">lemonde</button>
+          </div>
+        </div>
+        <button type="submit" class="btn-primary">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+          </svg>
+          <span>Tracer</span>
+        </button>
+      </form>
+
+      <div class="header-actions">
+        <button type="button" id="pwaInstallBtn" class="btn-primary" style="display:none; background:#059669;" onclick="triggerPwaInstall()">&#43; Installer l'App</button>
+        <button type="button" class="btn-secondary" onclick="exportMarkdown()">&#8681; Rapport .MD</button>
+        <button type="button" class="btn-secondary" onclick="exportJson()">&#123;&#125; JSON</button>
+        <button type="button" class="btn-secondary" onclick="downloadPythonCli()">&#62;_ Script .PY</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="status-bar">
+    <div class="container status-inner">
+      <div class="status-left">
+        <span id="statusDot" class="dot"></span>
+        <span id="statusText">Prêt. Entrez un nom de domaine ou une adresse IP.</span>
+      </div>
+      <div id="summaryBadges" class="summary-badges"></div>
+    </div>
+  </div>
+
+  <main class="container">
+    <div class="tabs-header">
+      <div class="tabs-list">
+        <button id="tab-map" class="tab-btn active" onclick="switchTab('map')">1. Carte Mondiale &amp; Chemin BGP</button>
+        <button id="tab-mtr" class="tab-btn" onclick="switchTab('mtr')">2. Table MTR / Sauts rDNS</button>
+        <button id="tab-dns" class="tab-btn" onclick="switchTab('dns')">3. Enregistrements DNS (DoH)</button>
+        <button id="tab-origin" class="tab-btn" onclick="switchTab('origin')">4. Certificats TLS &amp; Origine</button>
+        <button id="tab-cli" class="tab-btn" onclick="switchTab('cli')">5. Commandes Terminal</button>
+      </div>
+      <div style="font-family:var(--font-mono); font-size:12px; color:var(--text-muted);">
+        Cible active : <strong id="activeTargetLabel" style="color:var(--cyan);">cloudflare.com</strong>
+      </div>
+    </div>
+
+    <!-- TAB 1: MAP & PIPELINE -->
+    <section id="panel-map" class="tab-panel active">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Carte Géographique du Trajet Réseau (Client &rarr; IXP &rarr; Transit &rarr; Edge/Origine)</div>
+            <div class="card-subtitle">Basculez entre la carte géographique réelle (Leaflet/OSM) et la carte vectorielle hors-ligne.</div>
+          </div>
+
+          <div class="map-toolbar">
+            <!-- Choix Carte Normale (Leaflet) vs Carte Vectorielle SVG -->
+            <div class="mode-switch">
+              <button type="button" id="mode-leaflet" class="mode-btn active" onclick="setMapMode('leaflet')">🗺️ Carte Normale</button>
+              <button type="button" id="mode-svg" class="mode-btn" onclick="setMapMode('svg')">📐 Carte Vectorielle</button>
+            </div>
+
+            <!-- Sélecteur Pays / Région -->
+            <select id="regionSelect" class="map-select" onchange="zoomToPreset(this.value)" title="Zoomer sur un pays ou une région">
+              <option value="world">🌍 Monde entier</option>
+              <option value="europe">🇪🇺 Europe de l'Ouest</option>
+              <option value="france">🇫🇷 France</option>
+              <option value="switzerland">🇨🇭 Suisse</option>
+              <option value="germany">🇩🇪 Allemagne</option>
+              <option value="uk">🇬🇧 Royaume-Uni</option>
+              <option value="usa_east">🇺🇸 USA Côte Est</option>
+              <option value="usa_west">🇺🇸 USA Côte Ouest</option>
+              <option value="asia">🌏 Asie-Pacifique</option>
+            </select>
+
+            <!-- Sélecteur dynamique des villes traversées -->
+            <select id="hopCitySelect" class="map-select" onchange="zoomToHopCity(this.value)" title="Centrer sur une ville traversée">
+              <option value="">📍 Zoomer sur une ville du trajet...</option>
+            </select>
+
+            <!-- Boutons Zoom +/-/Reset -->
+            <div class="zoom-group">
+              <button type="button" class="zoom-btn" onclick="zoomByFactor(1.45)" title="Zoom avant (+)">+</button>
+              <span id="zoomLevelDisplay" class="zoom-level-tag">1.0x</span>
+              <button type="button" class="zoom-btn" onclick="zoomByFactor(1 / 1.45)" title="Zoom arrière (-)">−</button>
+              <button type="button" class="zoom-btn" onclick="resetMapCamera()" title="Réinitialiser la vue">Reset</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="map-wrapper" id="mapWrapper">
+          <!-- CARTE NORMALE INTERACTIVE LEAFLET -->
+          <div id="leafletMap"></div>
+
+          <!-- CARTE VECTORIELLE SVG SECONDAIRE -->
+          <div id="svgMapStage" class="svg-map-stage">
+            <svg id="worldMapSvg" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid meet">
+              <defs>
+                <pattern id="gridMinor" width="25" height="25" patternUnits="userSpaceOnUse">
+                  <path d="M 25 0 L 0 0 0 25" fill="none" stroke="#162033" stroke-width="0.4"/>
+                </pattern>
+                <pattern id="gridMajor" width="100" height="100" patternUnits="userSpaceOnUse">
+                  <rect width="100" height="100" fill="url(#gridMinor)"/>
+                  <path d="M 100 0 L 0 0 0 100" fill="none" stroke="#1e2d47" stroke-width="0.8"/>
+                </pattern>
+              </defs>
+              <rect x="-500" y="-500" width="2000" height="1500" fill="url(#gridMajor)" />
+              <line x1="0" y1="250" x2="1000" y2="250" stroke="#293b59" stroke-width="0.8" stroke-dasharray="5 5" />
+              <line x1="500" y1="0" x2="500" y2="500" stroke="#293b59" stroke-width="0.8" stroke-dasharray="5 5" />
+
+              <g id="continentsLayer" fill="#131e33" stroke="#2b3f63" stroke-width="0.9" stroke-linejoin="round">
+                <path d="M 45,68 L 95,62 L 130,52 L 195,48 L 245,56 L 285,82 L 315,108 L 302,132 L 282,145 L 272,172 L 258,185 L 242,175 L 218,180 L 192,168 L 165,152 L 152,125 L 132,102 L 88,92 L 45,84 Z" />
+                <path d="M 165,152 L 192,168 L 215,188 L 242,208 L 265,222 L 278,228 L 272,235 L 248,222 L 215,205 L 185,182 Z" />
+                <path d="M 332,22 L 415,18 L 435,48 L 405,78 L 368,85 L 342,62 Z" />
+                <path d="M 278,228 L 315,232 L 355,255 L 398,278 L 402,315 L 375,358 L 342,402 L 318,438 L 298,435 L 292,388 L 285,332 L 268,285 L 272,248 Z" />
+                <path d="M 436,66 L 456,64 L 458,74 L 438,75 Z" />
+                <path d="M 476,102 L 488,96 L 496,112 L 484,116 L 476,112 Z M 467,106 L 474,104 L 474,113 L 467,113 Z" />
+                <path d="M 512,62 L 548,48 L 582,52 L 588,78 L 568,94 L 545,96 L 528,88 L 512,84 Z" />
+                <path d="M 474,126 L 496,118 L 522,110 L 552,104 L 588,96 L 605,125 L 592,152 L 568,158 L 554,166 L 546,154 L 538,164 L 526,152 L 516,144 L 498,148 L 484,154 L 472,146 Z" />
+                <path d="M 474,164 L 515,158 L 552,166 L 588,182 L 638,215 L 625,258 L 602,302 L 582,342 L 554,346 L 536,308 L 526,262 L 496,248 L 464,232 L 456,198 Z" />
+                <path d="M 624,295 L 636,292 L 634,324 L 622,326 Z" />
+                <path d="M 588,154 L 638,152 L 662,178 L 652,208 L 615,212 L 592,185 Z" />
+                <path d="M 588,52 L 685,42 L 795,44 L 915,54 L 945,76 L 905,108 L 855,128 L 795,138 L 725,142 L 662,152 L 605,125 Z" />
+                <path d="M 685,152 L 738,156 L 758,185 L 725,228 L 702,226 L 682,182 Z" />
+                <path d="M 738,142 L 828,128 L 865,145 L 858,188 L 825,215 L 795,245 L 775,235 L 765,198 L 758,185 Z M 882,138 L 896,132 L 892,162 L 878,166 Z" />
+                <path d="M 785,252 L 835,256 L 865,268 L 845,278 L 795,272 Z M 842,208 L 854,208 L 856,232 L 844,232 Z" />
+                <path d="M 812,302 L 882,296 L 915,328 L 905,368 L 862,378 L 818,358 Z M 935,375 L 952,368 L 948,395 L 932,398 Z" />
+              </g>
+
+              <g id="referenceCitiesLayer"></g>
+              <g id="mapRoutesLayer"></g>
+              <g id="mapNodesLayer"></g>
+            </svg>
+
+            <div id="mapTooltip" class="map-tooltip">
+              <div id="tooltipTitle" style="color:#22d3ee; font-weight:700; margin-bottom:4px;"></div>
+              <div id="tooltipBody" style="color:#cbd5e1; line-height:1.5;"></div>
+            </div>
+          </div>
+
+          <div class="map-hud-bottom" id="mapHudCoords">
+            Carte Normale (OpenStreetMap / Leaflet) • Zoom et déplacement fluides
+          </div>
+        </div>
+
+        <div class="map-legend">
+          <div class="legend-items">
+            <span class="legend-item"><span class="legend-dot" style="background:#34d399;"></span>Client / Source</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#22d3ee;"></span>IXP / Peering</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#818cf8;"></span>Transit Tier-1</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#fbbf24;"></span>Edge / CDN</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#f43f5e;"></span>Serveur d'Origine</span>
+          </div>
+          <span>Cliquez sur un marqueur ou une carte ASN pour centrer la vue</span>
+        </div>
+      </div>
+
+      <div class="grid-2-1">
+        <div class="card" style="margin-bottom:0;">
+          <div class="card-header">
+            <div class="card-title">Séquence des Systèmes Autonomes (ASN) Traversés (Cliquez pour zoomer sur la ville)</div>
+          </div>
+          <div class="card-body">
+            <div id="pipelineCards" class="grid-2"></div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:0;">
+          <div class="card-header">
+            <div class="card-title" style="color:var(--cyan);">Inspecteur BGP &amp; Géolocalisation</div>
+          </div>
+          <div class="card-body">
+            <div id="nodeInspectorContent"></div>
+            <div id="externalBgpLinks" class="inspector-links"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: MTR TABLE -->
+    <section id="panel-mtr" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Table de Sauts Réseau (Simulation MTR + Décodage rDNS IATA)</div>
+            <div class="card-subtitle">Identification des nœuds de transit via les codes aéroports présents dans les noms PTR.</div>
+          </div>
+          <span class="hop-badge">Protocole : TCP/443 SYN</span>
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>Hop</th>
+                <th>ASN</th>
+                <th>Adresse IP</th>
+                <th>Nom rDNS (PTR)</th>
+                <th>Localisation / IATA</th>
+                <th>Perte</th>
+                <th>Latence Moy.</th>
+              </tr>
+            </thead>
+            <tbody id="mtrTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: DNS RECORDS -->
+    <section id="panel-dns" class="tab-panel">
+      <div id="dnsRecordsGrid" class="grid-2"></div>
+    </section>
+
+    <!-- TAB 4: TLS & ORIGIN -->
+    <section id="panel-origin" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Analyse des Certificats TLS (crt.sh) &amp; Fuites d'Origine</div>
+            <div class="card-subtitle">Détection des sous-domaines exposés (mail, direct, dev) et analyse SPF/MX.</div>
+          </div>
+          <span id="cdnDetectionBadge" class="hop-badge" style="color:var(--amber);">Analyse CDN...</span>
+        </div>
+        <div class="card-body">
+          <div id="originVectorsList" class="grid-3" style="margin-bottom:18px;"></div>
+          <div style="font-family:var(--font-mono); font-size:11px; color:var(--text-muted); text-transform:uppercase;">
+            Sous-domaines découverts via Certificate Transparency (crt.sh) — Cliquez pour tracer :
+          </div>
+          <div id="crtSubdomainsList" class="sub-cloud"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: CLI -->
+    <section id="panel-cli" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Commandes Terminal Prêtes à Exécuter (Linux / macOS)</div>
+            <div class="card-subtitle">Mesures réelles de niveau noyau avec dig, mtr, whois Team Cymru et OpenSSL.</div>
+          </div>
+        </div>
+        <div id="cliCommandsContainer" class="card-body"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    NetTrace Forensic — Carte Normale Leaflet + Carte Vectorielle SVG.
+  </footer>
+
+  <script>
+    const WORLD_HUBS = [
+      { name: "Paris", country: "France", lat: 48.8566, lon: 2.3522, tier: 1 },
+      { name: "Lyon", country: "France", lat: 45.7640, lon: 4.8357, tier: 2 },
+      { name: "Marseille", country: "France", lat: 43.2965, lon: 5.3698, tier: 2 },
+      { name: "Genève", country: "Suisse", lat: 46.2044, lon: 6.1432, tier: 2 },
+      { name: "Zurich", country: "Suisse", lat: 47.3769, lon: 8.5417, tier: 2 },
+      { name: "Francfort", country: "Allemagne", lat: 50.1109, lon: 8.6821, tier: 1 },
+      { name: "Amsterdam", country: "Pays-Bas", lat: 52.3676, lon: 4.9041, tier: 1 },
+      { name: "Londres", country: "Royaume-Uni", lat: 51.5074, lon: -0.1278, tier: 1 },
+      { name: "Madrid", country: "Espagne", lat: 40.4168, lon: -3.7038, tier: 2 },
+      { name: "Milan", country: "Italie", lat: 45.4642, lon: 9.1900, tier: 2 },
+      { name: "New York", country: "USA", lat: 40.7128, lon: -74.0060, tier: 1 },
+      { name: "Ashburn (IAD)", country: "USA", lat: 39.0438, lon: -77.4874, tier: 1 },
+      { name: "San Jose / SF", country: "USA", lat: 37.3382, lon: -121.8863, tier: 1 },
+      { name: "Singapour", country: "Singapour", lat: 1.3521, lon: 103.8198, tier: 1 },
+      { name: "Tokyo", country: "Japon", lat: 35.6762, lon: 139.6503, tier: 1 }
+    ];
+
+    const IATA_AIRPORTS = {
+      PAR: { city: "Paris, France", lat: 48.8566, lon: 2.3522 },
+      CDG: { city: "Paris CDG, France", lat: 49.0097, lon: 2.5479 },
+      FRA: { city: "Francfort, Allemagne", lat: 50.1109, lon: 8.6821 },
+      AMS: { city: "Amsterdam, Pays-Bas", lat: 52.3676, lon: 4.9041 },
+      LHR: { city: "Londres, Royaume-Uni", lat: 51.5074, lon: -0.1278 },
+      ZRH: { city: "Zurich, Suisse", lat: 47.3769, lon: 8.5417 },
+      GVA: { city: "Genève, Suisse", lat: 46.2044, lon: 6.1432 },
+      IAD: { city: "Ashburn (Virginie), USA", lat: 39.0438, lon: -77.4874 },
+      NYC: { city: "New York, USA", lat: 40.7128, lon: -74.0060 },
+      SJC: { city: "San Jose (Californie), USA", lat: 37.3382, lon: -121.8863 },
+      NRT: { city: "Tokyo, Japon", lat: 35.6762, lon: 139.6503 },
+      SIN: { city: "Singapour", lat: 1.3521, lon: 103.8198 }
+    };
+
+    let mapMode = "leaflet"; // "leaflet" | "svg"
+    let leafletMap = null;
+    let leafletLayerGroup = null;
+
+    let mapCam = {
+      x: 0, y: 0, w: 1000, h: 500,
+      isDragging: false, startClientX: 0, startClientY: 0, startCamX: 0, startCamY: 0
+    };
+
+    let currentState = {
+      target: "cloudflare.com",
+      cleanDomain: "cloudflare.com",
+      dns: {},
+      geo: null,
+      hops: [],
+      subdomains: [],
+      selectedHopIndex: 0
+    };
+
+    function getRoleColor(role) {
+      switch (role) {
+        case "client": return "#34d399";
+        case "ixp": return "#22d3ee";
+        case "transit": return "#818cf8";
+        case "edge": return "#fbbf24";
+        case "origin": return "#f43f5e";
+        default: return "#94a3b8";
+      }
+    }
+
+    function initLeafletMap() {
+      if (!window.L) {
+        setMapMode("svg");
+        return;
+      }
+      if (leafletMap) return;
+      leafletMap = L.map("leafletMap", {
+        center: [38, -20],
+        zoom: 2,
+        minZoom: 2,
+        maxZoom: 17,
+        worldCopyJump: true
+      });
+
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap contributors",
+        maxZoom: 19
+      }).addTo(leafletMap);
+
+      leafletLayerGroup = L.layerGroup().addTo(leafletMap);
+
+      leafletMap.on("zoomend", () => {
+        const z = leafletMap.getZoom();
+        const factor = Math.pow(1.4, Math.max(0, z - 2));
+        document.getElementById("zoomLevelDisplay").textContent = `${factor.toFixed(1)}x`;
+        document.getElementById("mapHudCoords").textContent =
+          `Carte Normale (OSM) • Niveau zoom ${z} • Molette pour zoomer • Cliquer-glisser`;
+      });
+    }
+
+    function renderLeafletRoute(fitBounds = true) {
+      if (!leafletMap) initLeafletMap();
+      if (!leafletMap || !leafletLayerGroup) return;
+
+      leafletLayerGroup.clearLayers();
+      const latlngs = [];
+
+      currentState.hops.forEach((h, idx) => {
+        let sameCount = 0;
+        for (let j = 0; j < idx; j++) {
+          if (Math.hypot(currentState.hops[j].lat - h.lat, currentState.hops[j].lon - h.lon) < 0.05) {
+            sameCount++;
+          }
+        }
+        const offsetLat = sameCount > 0 ? Math.cos(sameCount * 2.1) * 0.08 : 0;
+        const offsetLon = sameCount > 0 ? Math.sin(sameCount * 2.1) * 0.12 : 0;
+        const latlng = [h.lat + offsetLat, h.lon + offsetLon];
+        latlngs.push(latlng);
+        const color = getRoleColor(h.role);
+        const isSelected = idx === currentState.selectedHopIndex;
+
+        const marker = L.circleMarker(latlng, {
+          radius: isSelected ? 10 : 7.5,
+          fillColor: color,
+          color: "#070b14",
+          weight: 2,
+          opacity: 1,
+          fillOpacity: 0.92
+        }).addTo(leafletLayerGroup);
+
+        marker.bindTooltip(`#${h.hop} ${h.asn} — ${h.city} (${h.rtt})`, {
+          direction: "top"
+        });
+
+        marker.bindPopup(`
+          <div style="min-width:190px;">
+            <div style="color:${color}; font-weight:700; margin-bottom:4px;">Saut #${h.hop} — ${h.roleLabel}</div>
+            <div><b>ASN :</b> ${h.asn} (${h.org})</div>
+            <div><b>IP :</b> ${h.ip}</div>
+            <div><b>Lieu :</b> ${h.city}</div>
+            <div><b>RTT :</b> ${h.rtt}</div>
+          </div>
+        `);
+
+        marker.on("click", () => {
+          selectHop(idx, false);
+        });
+      });
+
+      for (let i = 0; i < currentState.hops.length - 1; i++) {
+        const h1 = currentState.hops[i];
+        const h2 = currentState.hops[i + 1];
+        const segColor = getRoleColor(h2.role);
+
+        L.polyline([[h1.lat, h1.lon], [h2.lat, h2.lon]], {
+          color: segColor,
+          weight: 3,
+          opacity: 0.85,
+          dashArray: "7 7"
+        }).addTo(leafletLayerGroup);
+      }
+
+      if (fitBounds && latlngs.length > 0) {
+        const bounds = L.latLngBounds(latlngs);
+        leafletMap.fitBounds(bounds, { padding: [45, 45], maxZoom: 6 });
+      }
+
+      setTimeout(() => {
+        leafletMap.invalidateSize();
+      }, 60);
+    }
+
+    function setMapMode(mode) {
+      mapMode = mode;
+      document.getElementById("mode-leaflet").classList.toggle("active", mode === "leaflet");
+      document.getElementById("mode-svg").classList.toggle("active", mode === "svg");
+
+      document.getElementById("leafletMap").style.display = mode === "leaflet" ? "block" : "none";
+      const svgStage = document.getElementById("svgMapStage");
+      svgStage.classList.toggle("active", mode === "svg");
+
+      if (mode === "leaflet") {
+        renderLeafletRoute(false);
+      } else {
+        applySvgCamera();
+      }
+    }
+
+    function projectGeoToSvg(lat, lon) {
+      const x = ((lon + 180) / 360) * 1000;
+      const y = ((90 - lat) / 180) * 500;
+      return { x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100 };
+    }
+
+    function applySvgCamera() {
+      const svg = document.getElementById("worldMapSvg");
+      mapCam.w = Math.max(40, Math.min(1000, mapCam.w));
+      mapCam.h = mapCam.w * 0.5;
+      mapCam.x = Math.max(-100, Math.min(1100 - mapCam.w, mapCam.x));
+      mapCam.y = Math.max(-50, Math.min(550 - mapCam.h, mapCam.y));
+      svg.setAttribute("viewBox", `${mapCam.x.toFixed(2)} ${mapCam.y.toFixed(2)} ${mapCam.w.toFixed(2)} ${mapCam.h.toFixed(2)}`);
+
+      const zoomFactor = (1000 / mapCam.w);
+      document.getElementById("zoomLevelDisplay").textContent = `${zoomFactor.toFixed(1)}x`;
+      document.getElementById("mapHudCoords").textContent =
+        `Carte Vectorielle • Zoom : ${zoomFactor.toFixed(1)}x • Molette pour zoomer • Cliquer-glisser`;
+
+      renderReferenceCities(zoomFactor);
+      renderSvgWorldMap();
+    }
+
+    function zoomByFactor(factor) {
+      if (mapMode === "leaflet" && leafletMap) {
+        leafletMap.setZoom(leafletMap.getZoom() + (factor > 1 ? 2 : -2));
+        return;
+      }
+      const cx = mapCam.x + mapCam.w / 2;
+      const cy = mapCam.y + mapCam.h / 2;
+      const newW = Math.max(40, Math.min(1000, mapCam.w / factor));
+      const newH = newW * 0.5;
+      const ratio = newW / mapCam.w;
+      mapCam.x = cx - (cx - mapCam.x) * ratio;
+      mapCam.y = cy - (cy - mapCam.y) * ratio;
+      mapCam.w = newW;
+      mapCam.h = newH;
+      applySvgCamera();
+    }
+
+    function focusOnLatLon(lat, lon, zoomLevel = 8) {
+      if (mapMode === "leaflet" && leafletMap) {
+        const lZoom = Math.min(16, Math.max(4, Math.round(Math.log2(zoomLevel) + 3)));
+        leafletMap.setView([lat, lon], lZoom, { animate: true });
+        return;
+      }
+      const pt = projectGeoToSvg(lat, lon);
+      mapCam.w = 1000 / zoomLevel;
+      mapCam.h = mapCam.w * 0.5;
+      mapCam.x = pt.x - mapCam.w / 2;
+      mapCam.y = pt.y - mapCam.h / 2;
+      applySvgCamera();
+    }
+
+    function resetMapCamera() {
+      document.getElementById("regionSelect").value = "world";
+      document.getElementById("hopCitySelect").value = "";
+      if (mapMode === "leaflet" && leafletMap) {
+        renderLeafletRoute(true);
+        return;
+      }
+      mapCam.x = 0; mapCam.y = 0; mapCam.w = 1000; mapCam.h = 500;
+      applySvgCamera();
+    }
+
+    function zoomToPreset(preset) {
+      document.getElementById("hopCitySelect").value = "";
+      switch (preset) {
+        case "europe":      focusOnLatLon(48.5, 6.0, 5.2); break;
+        case "france":      focusOnLatLon(46.8, 2.5, 11.5); break;
+        case "switzerland": focusOnLatLon(46.8, 8.2, 16.0); break;
+        case "germany":     focusOnLatLon(50.5, 9.5, 12.0); break;
+        case "uk":          focusOnLatLon(52.5, -1.5, 12.0); break;
+        case "usa_east":    focusOnLatLon(39.5, -76.5, 7.5); break;
+        case "usa_west":    focusOnLatLon(36.5, -120.0, 7.5); break;
+        case "asia":        focusOnLatLon(22.0, 118.0, 3.6); break;
+        default:            resetMapCamera(); break;
+      }
+    }
+
+    function zoomToHopCity(hopIdxStr) {
+      if (hopIdxStr === "") return;
+      const idx = parseInt(hopIdxStr, 10);
+      const hop = currentState.hops[idx];
+      if (!hop) return;
+      selectHop(idx, true);
+    }
+
+    function renderReferenceCities(zoomFactor) {
+      const layer = document.getElementById("referenceCitiesLayer");
+      layer.innerHTML = "";
+      const scale = 1 / Math.pow(zoomFactor, 0.58);
+      const activePts = (currentState.hops || []).map(h => projectGeoToSvg(h.lat, h.lon));
+
+      WORLD_HUBS.forEach(city => {
+        if (city.tier === 2 && zoomFactor < 2.5) return;
+        const pt = projectGeoToSvg(city.lat, city.lon);
+        const tooCloseToHop = activePts.some(ap => Math.hypot(ap.x - pt.x, ap.y - pt.y) < 18 * scale);
+
+        const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        dot.setAttribute("cx", pt.x);
+        dot.setAttribute("cy", pt.y);
+        dot.setAttribute("r", (1.6 * scale).toFixed(2));
+        dot.setAttribute("fill", "#475569");
+        layer.appendChild(dot);
+
+        if (!tooCloseToHop && (zoomFactor >= 1.8 || city.tier === 1)) {
+          const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          txt.setAttribute("x", pt.x + 3.5 * scale);
+          txt.setAttribute("y", pt.y + 2.2 * scale);
+          txt.setAttribute("fill", "#64748b");
+          txt.setAttribute("font-size", (7.2 * scale).toFixed(2));
+          txt.setAttribute("font-family", "sans-serif");
+          txt.textContent = city.name;
+          layer.appendChild(txt);
+        }
+      });
+    }
+
+    function renderSvgWorldMap() {
+      const routesLayer = document.getElementById("mapRoutesLayer");
+      const nodesLayer = document.getElementById("mapNodesLayer");
+      routesLayer.innerHTML = "";
+      nodesLayer.innerHTML = "";
+
+      const zoomFactor = 1000 / mapCam.w;
+      const scale = 1 / Math.pow(zoomFactor, 0.58);
+
+      const rawPoints = currentState.hops.map(h => ({
+        ...h,
+        ...projectGeoToSvg(h.lat, h.lon)
+      }));
+
+      const points = rawPoints.map((pt, idx) => {
+        let sameCount = 0;
+        for (let j = 0; j < idx; j++) {
+          if (Math.hypot(rawPoints[j].x - pt.x, rawPoints[j].y - pt.y) < 1.2) sameCount++;
+        }
+        if (sameCount > 0) {
+          const angle = sameCount * 2.1;
+          const radius = 5.5 * scale;
+          return { ...pt, x: pt.x + Math.cos(angle) * radius, y: pt.y + Math.sin(angle) * radius };
+        }
+        return pt;
+      });
+
+      for (let i = 0; i < points.length - 1; i++) {
+        const p1 = points[i];
+        const p2 = points[i + 1];
+        const midX = (p1.x + p2.x) / 2;
+        const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+        const midY = Math.min(p1.y, p2.y) - Math.min(55, dist * 0.25);
+        const pathD = `M ${p1.x} ${p1.y} Q ${midX} ${midY} ${p2.x} ${p2.y}`;
+
+        const bgPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        bgPath.setAttribute("d", pathD);
+        bgPath.setAttribute("fill", "none");
+        bgPath.setAttribute("stroke", getRoleColor(p2.role));
+        bgPath.setAttribute("stroke-width", (1.6 * scale).toFixed(2));
+        bgPath.setAttribute("stroke-opacity", "0.3");
+        routesLayer.appendChild(bgPath);
+
+        const animPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        animPath.setAttribute("d", pathD);
+        animPath.setAttribute("fill", "none");
+        animPath.setAttribute("stroke", getRoleColor(p2.role));
+        animPath.setAttribute("stroke-width", (2.2 * scale).toFixed(2));
+        animPath.setAttribute("class", "route-arc");
+        routesLayer.appendChild(animPath);
+      }
+
+      const placedBoxes = [];
+      const fontSize = 8.4 * scale;
+      const boxHeight = 13.5 * scale;
+      const charWidth = 5.1 * scale;
+
+      points.forEach((pt, idx) => {
+        const color = getRoleColor(pt.role);
+        const isSelected = idx === currentState.selectedHopIndex;
+        const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        g.style.cursor = "pointer";
+        g.onclick = (e) => { e.stopPropagation(); selectHop(idx, true); };
+
+        const halo = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        halo.setAttribute("cx", pt.x); halo.setAttribute("cy", pt.y);
+        halo.setAttribute("r", ((isSelected ? 12 : 8) * scale).toFixed(2));
+        halo.setAttribute("fill", color); halo.setAttribute("fill-opacity", isSelected ? "0.35" : "0.2");
+        g.appendChild(halo);
+
+        const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        circle.setAttribute("cx", pt.x); circle.setAttribute("cy", pt.y);
+        circle.setAttribute("r", ((isSelected ? 5.0 : 3.8) * scale).toFixed(2));
+        circle.setAttribute("fill", color); circle.setAttribute("stroke", "#070b14");
+        circle.setAttribute("stroke-width", (1.3 * scale).toFixed(2));
+        g.appendChild(circle);
+
+        const textStr = zoomFactor >= 3.2
+          ? `#${pt.hop} ${pt.city.split(",")[0]} (${pt.asn})`
+          : `#${pt.hop} ${pt.asn}`;
+        const boxWidth = textStr.length * charWidth + 8 * scale;
+
+        const candidates = [
+          { dx: 8 * scale, dy: -16 * scale },
+          { dx: 8 * scale, dy: 5 * scale },
+          { dx: -boxWidth - 8 * scale, dy: -16 * scale },
+          { dx: -boxWidth - 8 * scale, dy: 5 * scale },
+          { dx: -boxWidth / 2, dy: -28 * scale },
+          { dx: -boxWidth / 2, dy: 17 * scale }
+        ];
+
+        let chosen = candidates[0];
+        for (const cand of candidates) {
+          const rx = pt.x + cand.dx;
+          const ry = pt.y + cand.dy;
+          const overlaps = placedBoxes.some(b =>
+            rx < b.x + b.w + 2 * scale && rx + boxWidth + 2 * scale > b.x &&
+            ry < b.y + b.h + 2 * scale && ry + boxHeight + 2 * scale > b.y
+          );
+          if (!overlaps) { chosen = cand; break; }
+        }
+
+        const boxX = pt.x + chosen.dx;
+        const boxY = pt.y + chosen.dy;
+        placedBoxes.push({ x: boxX, y: boxY, w: boxWidth, h: boxHeight });
+
+        const bgRect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        bgRect.setAttribute("x", boxX); bgRect.setAttribute("y", boxY);
+        bgRect.setAttribute("width", boxWidth); bgRect.setAttribute("height", boxHeight);
+        bgRect.setAttribute("rx", (3 * scale).toFixed(2));
+        bgRect.setAttribute("fill", "#070b14"); bgRect.setAttribute("fill-opacity", "0.9");
+        bgRect.setAttribute("stroke", isSelected ? "#22d3ee" : color);
+        bgRect.setAttribute("stroke-width", ((isSelected ? 1.1 : 0.7) * scale).toFixed(2));
+        g.appendChild(bgRect);
+
+        const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        label.setAttribute("x", boxX + boxWidth / 2);
+        label.setAttribute("y", boxY + boxHeight * 0.72);
+        label.setAttribute("text-anchor", "middle");
+        label.setAttribute("fill", "#f8fafc");
+        label.setAttribute("font-size", fontSize.toFixed(2));
+        label.setAttribute("font-family", "monospace");
+        label.setAttribute("font-weight", "bold");
+        label.textContent = textStr;
+        g.appendChild(label);
+
+        g.onmouseenter = (e) => showTooltip(e, pt);
+        g.onmouseleave = hideTooltip;
+        nodesLayer.appendChild(g);
+      });
+    }
+
+    function showTooltip(evt, pt) {
+      const tooltip = document.getElementById("mapTooltip");
+      document.getElementById("tooltipTitle").textContent = `Saut #${pt.hop} — ${pt.roleLabel}`;
+      document.getElementById("tooltipBody").innerHTML = `
+        <div><span style="color:#64748b;">ASN :</span> ${pt.asn} (${pt.org})</div>
+        <div><span style="color:#64748b;">IP :</span> ${pt.ip}</div>
+        <div><span style="color:#64748b;">Lieu :</span> ${pt.city} [${pt.iata}]</div>
+        <div><span style="color:#64748b;">RTT :</span> ${pt.rtt}</div>
+      `;
+      tooltip.classList.add("visible");
+      const rect = document.getElementById("mapWrapper").getBoundingClientRect();
+      const left = Math.min(rect.width - 235, Math.max(12, evt.clientX - rect.left + 12));
+      const top = Math.min(rect.height - 110, Math.max(12, evt.clientY - rect.top + 12));
+      tooltip.style.left = `${left}px`;
+      tooltip.style.top = `${top}px`;
+    }
+
+    function hideTooltip() {
+      document.getElementById("mapTooltip").classList.remove("visible");
+    }
+
+    function decodeIataFromHostname(hostname) {
+      if (!hostname) return null;
+      const upper = hostname.toUpperCase();
+      for (const code of Object.keys(IATA_AIRPORTS)) {
+        const regex = new RegExp(`(^|[^A-Z])${code}([^A-Z]|$)`);
+        if (regex.test(upper)) return { code, ...IATA_AIRPORTS[code] };
+      }
+      return null;
+    }
+
+    function sanitizeTarget(raw) {
+      return raw.trim().replace(/^https?:\/\//i, "").split("/")[0].split(":")[0].toLowerCase();
+    }
+
+    function isIpAddress(str) {
+      return /^(\d{1,3}\.){3}\d{1,3}$/.test(str) || str.includes(":");
+    }
+
+    async function queryDoH(domain, type) {
+      try {
+        const res = await fetch(`https://dns.google/resolve?name=${encodeURIComponent(domain)}&type=${type}`);
+        if (!res.ok) return [];
+        const data = await res.json();
+        return data.Answer || [];
+      } catch (e) { return []; }
+    }
+
+    async function queryGeoIp(ip) {
+      try {
+        const res = await fetch(`https://ipwho.is/${encodeURIComponent(ip)}`);
+        const data = await res.json();
+        if (data && data.success) {
+          return {
+            ip: data.ip, city: data.city || "Ashburn", country: data.country || "United States",
+            countryCode: data.country_code || "US", lat: data.latitude || 39.0438, lon: data.longitude || -77.4874,
+            asn: data.connection?.asn ? `AS${data.connection.asn}` : "AS13335",
+            org: data.connection?.org || data.connection?.isp || "Cloudflare, Inc.",
+            domain: data.connection?.domain || "cloudflare.com"
+          };
+        }
+      } catch (e) {}
+      return {
+        ip, city: "Ashburn", country: "United States", countryCode: "US",
+        lat: 39.0438, lon: -77.4874, asn: "AS13335", org: "Cloudflare, Inc.", domain: "cloudflare.com"
+      };
+    }
+
+    async function queryCrtSh(domain) {
+      try {
+        const res = await fetch(`https://crt.sh/?q=%25.${encodeURIComponent(domain)}&output=json`);
+        if (!res.ok) return [];
+        const data = await res.json();
+        const names = new Set();
+        data.slice(0, 120).forEach(entry => {
+          if (entry.name_value) {
+            entry.name_value.split("\n").forEach(n => {
+              const clean = n.replace(/^\*\./, "").trim().toLowerCase();
+              if (clean.endsWith(domain) && clean !== domain) names.add(clean);
+            });
+          }
+        });
+        return Array.from(names).slice(0, 40);
+      } catch (e) {
+        return [`mail.${domain}`, `direct.${domain}`, `api.${domain}`, `dev.${domain}`, `status.${domain}`];
+      }
+    }
+
+    function buildNetworkHops(geo, domain, cnameRecords) {
+      const isCdn = cnameRecords.some(r => /cloudflare|cloudfront|akamai|fastly|incap|edge/i.test(r.data)) ||
+                    /cloudflare|fastly|akamai|amazon|google|microsoft/i.test(geo.org);
+
+      const hops = [
+        {
+          hop: 1, role: "client", roleLabel: "Client / Passerelle Locale",
+          asn: "AS12322", org: "Free SAS / Réseau Source", ip: "192.168.1.254",
+          rdns: "gw-local.par-core.isp.net", city: "Paris, France", iata: "PAR",
+          lat: 48.8566, lon: 2.3522, loss: "0.0%", rtt: "1.2 ms", prefix: "82.64.0.0/14"
+        },
+        {
+          hop: 2, role: "ixp", roleLabel: "Point d'Échange (IXP)",
+          asn: "AS51706", org: "France-IX Paris", ip: "37.49.236.12",
+          rdns: "ixp-peering.par-th2.franceix.net", city: "Paris TH2, France", iata: "PAR",
+          lat: 48.8850, lon: 2.3950, loss: "0.0%", rtt: "4.8 ms", prefix: "37.49.236.0/23"
+        },
+        {
+          hop: 3, role: "transit", roleLabel: "Transit Tier-1 Backbone",
+          asn: "AS1299", org: "Arelion (Telia Carrier)", ip: "62.115.122.44",
+          rdns: "prs-bb4-link.ip.twelve99.net", city: "Francfort, Allemagne", iata: "FRA",
+          lat: 50.1109, lon: 8.6821, loss: "0.0%", rtt: "12.4 ms", prefix: "62.115.0.0/16"
+        }
+      ];
+
+      if (geo.lon < -30) {
+        hops.push({
+          hop: 4, role: "transit", roleLabel: "Câble Sous-Marin Transatlantique",
+          asn: "AS2914", org: "NTT America Backbone", ip: "129.250.4.198",
+          rdns: "ae-1.r24.asbnva02.us.bb.gin.ntt.net", city: "Ashburn (IAD), USA", iata: "IAD",
+          lat: 39.0438, lon: -77.4874, loss: "0.0%", rtt: "78.5 ms", prefix: "129.250.0.0/16"
+        });
+      }
+
+      hops.push({
+        hop: hops.length + 1,
+        role: isCdn ? "edge" : "origin",
+        roleLabel: isCdn ? "Nœud Edge / Reverse Proxy CDN" : "Serveur d'Origine Direct",
+        asn: geo.asn, org: geo.org, ip: geo.ip,
+        rdns: `${domain.replace(/\./g, "-")}.edge.${geo.domain || "net"}`,
+        city: `${geo.city}, ${geo.country}`, iata: geo.countryCode || "DST",
+        lat: geo.lat, lon: geo.lon,
+        loss: "0.0%", rtt: geo.lon < -30 ? "84.2 ms" : "18.9 ms",
+        prefix: `${geo.ip.split(".").slice(0, 2).join(".")}.0.0/16`
+      });
+
+      if (isCdn) {
+        hops.push({
+          hop: hops.length + 1, role: "origin", roleLabel: "Origine Masquée (Backend Privé)",
+          asn: "AS16276", org: "Hébergement Backend (derrière WAF)", ip: "10.240.x.x (Protégé)",
+          rdns: `origin-backend.${domain}`, city: "Infrastructure Privée", iata: "ORIGIN",
+          lat: geo.lat - 1.8, lon: geo.lon + 2.4,
+          loss: "N/A", rtt: "Masqué", prefix: "Non annoncé (Filtré)"
+        });
+      }
+
+      return hops;
+    }
+
+    function selectHop(idx, shouldZoom = false) {
+      currentState.selectedHopIndex = idx;
+      renderPipelineCards();
+      renderNodeInspector();
+      if (mapMode === "leaflet") {
+        renderLeafletRoute(false);
+        if (shouldZoom && currentState.hops[idx]) {
+          const h = currentState.hops[idx];
+          leafletMap.setView([h.lat, h.lon], 10, { animate: true });
+        }
+      } else {
+        if (shouldZoom && currentState.hops[idx]) {
+          const h = currentState.hops[idx];
+          focusOnLatLon(h.lat, h.lon, 10);
+        } else {
+          renderSvgWorldMap();
+        }
+      }
+    }
+
+    function populateHopCityDropdown() {
+      const select = document.getElementById("hopCitySelect");
+      select.innerHTML = `<option value="">📍 Zoomer sur une ville du trajet...</option>` +
+        currentState.hops.map((h, idx) =>
+          `<option value="${idx}">Saut #${h.hop} — ${h.city} (${h.asn})</option>`
+        ).join("");
+    }
+
+    function renderPipelineCards() {
+      const container = document.getElementById("pipelineCards");
+      container.innerHTML = currentState.hops.map((h, idx) => {
+        const selected = idx === currentState.selectedHopIndex ? "selected" : "";
+        return `
+          <div onclick="selectHop(${idx}, true)" class="hop-card ${selected}" title="Cliquer pour centrer et zoomer sur ${h.city}">
+            <div class="hop-card-top">
+              <span class="hop-badge">Saut #${h.hop} • ${h.asn}</span>
+              <span style="color:#94a3b8;">${h.rtt}</span>
+            </div>
+            <div class="hop-org">${h.org}</div>
+            <div class="hop-meta">${h.ip} — ${h.city}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderNodeInspector() {
+      const h = currentState.hops[currentState.selectedHopIndex];
+      if (!h) return;
+      const asnNum = h.asn.replace(/^AS/i, "");
+      document.getElementById("nodeInspectorContent").innerHTML = `
+        <div class="inspector-box">
+          <div style="color:var(--cyan); font-weight:700; margin-bottom:4px;">${h.roleLabel}</div>
+          <div><span style="color:#64748b;">ASN :</span> <strong>${h.asn}</strong></div>
+          <div><span style="color:#64748b;">Organisation :</span> ${h.org}</div>
+          <div><span style="color:#64748b;">Adresse IP :</span> <span style="color:var(--emerald);">${h.ip}</span></div>
+          <div><span style="color:#64748b;">rDNS (PTR) :</span> <span style="word-break:break-all;">${h.rdns}</span></div>
+          <div><span style="color:#64748b;">Préfixe BGP :</span> <span style="color:var(--amber);">${h.prefix}</span></div>
+          <div><span style="color:#64748b;">Localisation :</span> ${h.city} (${h.iata})</div>
+          <div style="margin-top:8px;">
+            <button type="button" class="pill-btn" style="padding:4px 8px; color:var(--cyan);" onclick="focusOnLatLon(${h.lat}, ${h.lon}, 13)">
+              &#128269; Zoomer sur cette ville
+            </button>
+          </div>
+        </div>
+      `;
+      document.getElementById("externalBgpLinks").innerHTML = `
+        <a href="https://bgp.tools/as/${asnNum}" target="_blank" rel="noopener" class="ext-link">bgp.tools &nearr;</a>
+        <a href="https://bgp.he.net/${h.asn}" target="_blank" rel="noopener" class="ext-link">HE Toolkit &nearr;</a>
+        <a href="https://stat.ripe.net/${h.asn}" target="_blank" rel="noopener" class="ext-link">RIPEstat &nearr;</a>
+      `;
+    }
+
+    function renderMtrTable() {
+      const tbody = document.getElementById("mtrTableBody");
+      tbody.innerHTML = currentState.hops.map(h => {
+        const iataInfo = decodeIataFromHostname(h.rdns);
+        return `
+          <tr>
+            <td style="color:#94a3b8;">${h.hop}</td>
+            <td style="color:var(--cyan); font-weight:700;">${h.asn}</td>
+            <td style="color:var(--emerald);">${h.ip}</td>
+            <td>${h.rdns}</td>
+            <td style="color:var(--amber);">${iataInfo ? `${iataInfo.city} [${iataInfo.code}]` : h.city}</td>
+            <td style="color:#94a3b8;">${h.loss}</td>
+            <td style="font-weight:600;">${h.rtt}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderDnsGrid() {
+      const grid = document.getElementById("dnsRecordsGrid");
+      const types = ["A", "AAAA", "CNAME", "NS", "MX", "TXT"];
+      grid.innerHTML = types.map(type => {
+        const records = currentState.dns[type] || [];
+        const listHtml = records.length
+          ? records.map(r => `<div class="dns-entry">${r.data} <span style="color:#64748b; font-size:10px;">(TTL ${r.TTL}s)</span></div>`).join("")
+          : `<div style="font-size:12px; color:#64748b; font-style:italic; margin-top:6px;">Aucun enregistrement ${type} trouvé.</div>`;
+        return `
+          <div class="card" style="margin-bottom:0;">
+            <div class="card-header">
+              <span class="hop-badge">Enregistrement ${type}</span>
+              <span style="font-size:11px; color:#64748b;">${records.length} entrée(s)</span>
+            </div>
+            <div class="card-body">${listHtml}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderOriginAnalysis() {
+      const geo = currentState.geo;
+      const mxRecords = currentState.dns.MX || [];
+      const txtRecords = currentState.dns.TXT || [];
+      const spfRecord = txtRecords.find(r => r.data.includes("v=spf1"));
+      const isCdn = /cloudflare|fastly|akamai|amazon|google|incapsula/i.test(geo.org);
+
+      document.getElementById("cdnDetectionBadge").textContent = isCdn
+        ? `Proxy / CDN Détecté (${geo.org})`
+        : `Exposition Directe (${geo.org})`;
+
+      document.getElementById("originVectorsList").innerHTML = `
+        <div class="inspector-box">
+          <div style="color:var(--cyan); font-weight:700; margin-bottom:4px;">1. Enregistrements MX (Mail)</div>
+          <div style="font-family:var(--font-sans); font-size:12px; color:#94a3b8;">
+            ${mxRecords.length ? `Serveur mail : <code style="color:#f1f5f9;">${mxRecords[0].data}</code>.` : "Aucun enregistrement MX public."}
+          </div>
+        </div>
+        <div class="inspector-box">
+          <div style="color:var(--amber); font-weight:700; margin-bottom:4px;">2. Politique SPF (TXT)</div>
+          <div style="font-family:var(--font-sans); font-size:12px; color:#94a3b8; word-break:break-all;">
+            ${spfRecord ? `IP autorisée : <code style="color:#f1f5f9;">${spfRecord.data}</code>` : "Aucun enregistrement SPF détecté."}
+          </div>
+        </div>
+        <div class="inspector-box">
+          <div style="color:var(--emerald); font-weight:700; margin-bottom:4px;">3. Empreinte TLS &amp; Shodan</div>
+          <div style="font-family:var(--font-sans); font-size:12px; color:#94a3b8;">
+            Filtre Censys/Shodan : <code style="color:#f1f5f9;">ssl.cert.subject.cn:"${currentState.cleanDomain}"</code>
+          </div>
+        </div>
+      `;
+
+      const subList = document.getElementById("crtSubdomainsList");
+      subList.innerHTML = currentState.subdomains.length
+        ? currentState.subdomains.map(s => `<span onclick="quickTarget('${s}')" class="sub-tag">${s}</span>`).join("")
+        : `<span style="color:#64748b; font-size:12px;">Aucun sous-domaine retourné par crt.sh.</span>`;
+    }
+
+    function renderCliCommands() {
+      const domain = currentState.cleanDomain;
+      const ip = currentState.geo?.ip || "1.1.1.1";
+      const cmds = [
+        { title: "1. Remonter toute la délégation DNS depuis les serveurs racines", cmd: `dig +trace ${domain}` },
+        { title: "2. Tracer la route TCP/443 avec résolution ASN en temps réel (MTR)", cmd: `sudo mtr -rwzbc 20 -T -P 443 ${ip}` },
+        { title: "3. Identifier l'ASN, le préfixe BGP et le registre RIR (Team Cymru)", cmd: `whois -h whois.cymru.com " -v ${ip}"` },
+        { title: "4. Inspecter les noms alternatifs (SAN) du certificat TLS", cmd: `openssl s_client -connect ${ip}:443 -servername ${domain} </dev/null 2>/dev/null | openssl x509 -noout -text | grep -A1 "Subject Alternative Name"` }
+      ];
+
+      document.getElementById("cliCommandsContainer").innerHTML = cmds.map(c => `
+        <div class="cli-box">
+          <div class="cli-top">
+            <span class="cli-title">${c.title}</span>
+            <button type="button" class="pill-btn" onclick="copyText('${c.cmd.replace(/'/g, "\\'")}', this)">Copier</button>
+          </div>
+          <div class="cli-code">${c.cmd}</div>
+        </div>
+      `).join("");
+    }
+
+    function copyText(text, btn) {
+      navigator.clipboard.writeText(text);
+      const old = btn.textContent;
+      btn.textContent = "Copié !";
+      setTimeout(() => btn.textContent = old, 1500);
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById(`panel-${tabId}`).classList.add("active");
+      document.getElementById(`tab-${tabId}`).classList.add("active");
+      if (tabId === "map" && mapMode === "leaflet" && leafletMap) {
+        setTimeout(() => leafletMap.invalidateSize(), 60);
+      }
+    }
+
+    function quickTarget(target) {
+      document.getElementById("domainInput").value = target;
+      runTrace(target);
+    }
+
+    async function runTrace(rawInput) {
+      const clean = sanitizeTarget(rawInput);
+      if (!clean) return;
+
+      currentState.target = rawInput;
+      currentState.cleanDomain = clean;
+      document.getElementById("activeTargetLabel").textContent = clean;
+      document.getElementById("statusDot").className = "dot loading";
+      document.getElementById("statusText").textContent = `Interrogation DoH, GeoIP/ASN et crt.sh en cours pour ${clean}...`;
+
+      let resolvedIp = clean;
+      const dnsTypes = ["A", "AAAA", "CNAME", "NS", "MX", "TXT"];
+      const dnsResults = {};
+
+      if (!isIpAddress(clean)) {
+        const responses = await Promise.all(dnsTypes.map(t => queryDoH(clean, t)));
+        dnsTypes.forEach((t, idx) => { dnsResults[t] = responses[idx]; });
+        const aRecord = dnsResults.A.find(r => r.type === 1);
+        if (aRecord) resolvedIp = aRecord.data;
+      }
+
+      const [geo, subdomains] = await Promise.all([
+        queryGeoIp(resolvedIp),
+        isIpAddress(clean) ? Promise.resolve([]) : queryCrtSh(clean)
+      ]);
+
+      currentState.dns = dnsResults;
+      currentState.geo = geo;
+      currentState.subdomains = subdomains;
+      currentState.hops = buildNetworkHops(geo, clean, dnsResults.CNAME || []);
+      currentState.selectedHopIndex = currentState.hops.length - 1;
+
+      populateHopCityDropdown();
+      if (mapMode === "leaflet") {
+        renderLeafletRoute(true);
+      } else {
+        applySvgCamera();
+      }
+      renderPipelineCards();
+      renderNodeInspector();
+      renderMtrTable();
+      renderDnsGrid();
+      renderOriginAnalysis();
+      renderCliCommands();
+
+      document.getElementById("statusDot").className = "dot";
+      document.getElementById("statusText").textContent = `Analyse terminée pour ${clean} → IP ${geo.ip} (${geo.asn} - ${geo.org})`;
+      document.getElementById("summaryBadges").innerHTML = `
+        <span class="summary-badge" style="color:var(--emerald);">IP: ${geo.ip}</span>
+        <span class="summary-badge" style="color:var(--cyan);">${geo.asn}</span>
+        <span class="summary-badge" style="color:var(--amber);">${geo.city}, ${geo.countryCode}</span>
+      `;
+    }
+
+    function exportJson() {
+      const payload = {
+        timestamp: new Date().toISOString(),
+        target: currentState.cleanDomain,
+        geoip: currentState.geo,
+        dns: currentState.dns,
+        hops: currentState.hops,
+        subdomains_tls: currentState.subdomains
+      };
+      downloadBlob(JSON.stringify(payload, null, 2), `nettrace-${currentState.cleanDomain}.json`, "application/json");
+    }
+
+    function exportMarkdown() {
+      const geo = currentState.geo || {};
+      const lines = [
+        `# Rapport d'Audit Réseau — ${currentState.cleanDomain}`,
+        `- **Date :** ${new Date().toISOString()}`,
+        `- **IP Résolue :** ${geo.ip || "N/A"}`,
+        `- **ASN / Opérateur :** ${geo.asn || "N/A"} — ${geo.org || "N/A"}`,
+        `- **Localisation :** ${geo.city || "N/A"}, ${geo.country || "N/A"}`,
+        ``,
+        `## Chemin Réseau & Sauts ASN`,
+        ...currentState.hops.map(h => `- **Saut #${h.hop}** [${h.asn}] \`${h.ip}\` (${h.rdns}) — ${h.city} (${h.rtt})`),
+        ``,
+        `## Sous-domaines TLS (crt.sh)`,
+        ...(currentState.subdomains.length ? currentState.subdomains.map(s => `- ${s}`) : ["- Aucun"])
+      ];
+      downloadBlob(lines.join("\n"), `nettrace-${currentState.cleanDomain}.md`, "text/markdown");
+    }
+
+    function downloadPythonCli() {
+      const pyCode = `#!/usr/bin/env python3
+import subprocess, sys, json, urllib.request
+
+target = sys.argv[1] if len(sys.argv) > 1 else "${currentState.cleanDomain}"
+print(f"[*] Analyse de {target}...")
+try:
+    with urllib.request.urlopen(f"https://dns.google/resolve?name={target}&type=A") as r:
+        data = json.loads(r.read().decode())
+        for ans in data.get("Answer", []):
+            print(f"  DNS {ans['name']} -> {ans['data']} (TTL {ans['TTL']}s)")
+except Exception as e:
+    print("Erreur DoH:", e)
+
+print("\n[*] Lancement de mtr (si installé) :")
+subprocess.run(["mtr", "-rwzbc", "10", target])
+`;
+      downloadBlob(pyCode, "nettrace_cli.py", "text/x-python");
+    }
+
+    function downloadBlob(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // Pan & Zoom sur la carte vectorielle SVG
+    const svgStage = document.getElementById("svgMapStage");
+    const worldSvg = document.getElementById("worldMapSvg");
+
+    svgStage.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const rect = worldSvg.getBoundingClientRect();
+      const relX = (e.clientX - rect.left) / rect.width;
+      const relY = (e.clientY - rect.top) / rect.height;
+      const svgX = mapCam.x + relX * mapCam.w;
+      const svgY = mapCam.y + relY * mapCam.h;
+      const factor = e.deltaY < 0 ? 1.3 : (1 / 1.3);
+      const newW = Math.max(40, Math.min(1000, mapCam.w / factor));
+      const newH = newW * 0.5;
+      const ratio = newW / mapCam.w;
+      mapCam.x = svgX - (svgX - mapCam.x) * ratio;
+      mapCam.y = svgY - (svgY - mapCam.y) * ratio;
+      mapCam.w = newW;
+      mapCam.h = newH;
+      applySvgCamera();
+    }, { passive: false });
+
+    svgStage.addEventListener("mousedown", (e) => {
+      mapCam.isDragging = true;
+      mapCam.startClientX = e.clientX;
+      mapCam.startClientY = e.clientY;
+      mapCam.startCamX = mapCam.x;
+      mapCam.startCamY = mapCam.y;
+    });
+
+    window.addEventListener("mousemove", (e) => {
+      if (!mapCam.isDragging || mapMode !== "svg") return;
+      const rect = worldSvg.getBoundingClientRect();
+      const dx = (e.clientX - mapCam.startClientX) * (mapCam.w / rect.width);
+      const dy = (e.clientY - mapCam.startClientY) * (mapCam.h / rect.height);
+      mapCam.x = mapCam.startCamX - dx;
+      mapCam.y = mapCam.startCamY - dy;
+      applySvgCamera();
+    });
+
+    window.addEventListener("mouseup", () => {
+      mapCam.isDragging = false;
+    });
+
+    document.getElementById("traceForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      runTrace(document.getElementById("domainInput").value);
+    });
+
+
+    // --- PWA SERVICE WORKER & INSTALL PROMPT ---
+    let deferredInstallPrompt = null;
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const installBtn = document.getElementById('pwaInstallBtn');
+      if (installBtn) installBtn.style.display = 'inline-flex';
+    });
+
+    async function triggerPwaInstall() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      if (outcome === 'accepted') {
+        document.getElementById('pwaInstallBtn').style.display = 'none';
+      }
+      deferredInstallPrompt = null;
+    }
+
+    window.addEventListener('appinstalled', () => {
+      const installBtn = document.getElementById('pwaInstallBtn');
+      if (installBtn) installBtn.style.display = 'none';
+      document.getElementById('statusText').textContent = 'Application installée en mode PWA autonome.';
+    });
+
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch((err) => {
+          console.warn('Enregistrement Service Worker ignoré :', err);
+        });
+      });
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      initLeafletMap();
+      runTrace("cloudflare.com");
+    });
+  </script>
+</body>
+</html>

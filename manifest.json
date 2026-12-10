@@ -1,0 +1,19 @@
+{
+  "name": "NetTrace Forensic — Cartographie Réseau & ASN",
+  "short_name": "NetTrace",
+  "description": "Analyse de chemin réseau, DNS-over-HTTPS, BGP/ASN, sauts rDNS et vecteurs d'origine.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#070b14",
+  "theme_color": "#0e1523",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "192x192 512x512 any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
