@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0e1523" />
+  <meta name="theme-color" content="#09090B" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="NetTrace" />
@@ -14,27 +14,51 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <style>
+    @font-face {
+      font-family: "Plus Jakarta Sans";
+      font-style: normal;
+      font-weight: 400 800;
+      font-display: swap;
+      src: url("./fonts/plus-jakarta-sans-latin.woff2") format("woff2");
+    }
+    @font-face {
+      font-family: "JetBrains Mono";
+      font-style: normal;
+      font-weight: 400 700;
+      font-display: swap;
+      src: url("./fonts/jetbrains-mono-latin.woff2") format("woff2");
+    }
+
     :root {
-      --bg-main: #070b14;
-      --bg-panel: #0e1523;
-      --bg-card: #131c2e;
-      --bg-input: #05080f;
-      --border: #1e293b;
-      --border-light: #334155;
-      --text-main: #f1f5f9;
-      --text-muted: #94a3b8;
-      --text-dim: #64748b;
-      --cyan: #22d3ee;
-      --cyan-dark: #0891b2;
-      --emerald: #34d399;
-      --amber: #fbbf24;
+      /* Palette : Obsidienne, Bleu Nuit Tactique, Ambre Signal, Émeraude Forensic */
+      --bg-main: #09090B;
+      --bg-panel: #0C101A;
+      --bg-card: #111827;
+      --bg-input: #070B14;
+      --tactical: #122B5E;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-light: rgba(255, 255, 255, 0.16);
+      --text-main: #FFFFFF;
+      --text-muted: #a1a1aa;
+      --text-dim: #71717a;
+      --cyan: #F59E0B;          /* accent principal (ancien cyan) = Ambre Signal */
+      --cyan-dark: #F59E0B;
+      --emerald: #10B981;
+      --amber: #FBBF24;
       --rose: #f43f5e;
       --indigo: #818cf8;
-      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --blue: #3B82F6;
+      --glass: linear-gradient(180deg, rgba(18, 43, 94, 0.22) 0%, rgba(13, 16, 24, 0.84) 100%);
+      --shadow-panel: 0 24px 56px -22px rgba(0, 0, 0, 0.88), inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+      --amber-glow: 0 0 28px -6px rgba(245, 158, 11, 0.38);
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    ::selection { background: rgba(245, 158, 11, 0.3); color: #fff; }
 
     body {
       font-family: var(--font-sans);
@@ -44,15 +68,35 @@
       min-height: 100vh;
       display: flex;
       flex-direction: column;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
     }
 
+    /* Arrière-plan : grille technique, halos bleu nuit et circuits ambrés */
+    .bg-decor {
+      position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.032) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.032) 1px, transparent 1px);
+      background-size: 48px 48px;
+    }
+    .bg-halo { position: absolute; border-radius: 50%; background: rgba(18, 43, 94, 0.28); filter: blur(130px); }
+    .bg-halo.h1 { top: -8rem; right: 0; width: 44rem; height: 44rem; }
+    .bg-halo.h2 { bottom: 0; left: -8rem; width: 38rem; height: 38rem; background: rgba(18, 43, 94, 0.22); }
+    .bg-circuit { position: absolute; height: auto; }
+    .bg-circuit.tr { top: 0; right: 0; width: 27rem; opacity: 0.35; }
+    .bg-circuit.bl { bottom: 0; left: 0; width: 24rem; opacity: 0.22; }
+    @media (max-width: 640px) { .bg-circuit.tr { width: 16rem; } .bg-circuit.bl { width: 14rem; } }
+
     header {
-      background-color: rgba(14, 21, 35, 0.96);
+      background-color: rgba(9, 9, 11, 0.88);
       border-bottom: 1px solid var(--border);
       position: sticky;
       top: 0;
       z-index: 1000;
-      backdrop-filter: blur(8px);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
     }
 
     .container {
@@ -68,145 +112,204 @@
       align-items: center;
       justify-content: space-between;
       gap: 14px;
-      padding: 12px 0;
+      padding: 14px 0;
     }
 
     .brand { display: flex; align-items: center; gap: 12px; }
     .brand-icon {
-      width: 38px; height: 38px; border-radius: 10px;
-      background: rgba(34, 211, 238, 0.12);
-      border: 1px solid rgba(34, 211, 238, 0.35);
+      width: 40px; height: 40px; border-radius: 12px;
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px solid rgba(245, 158, 11, 0.35);
       display: flex; align-items: center; justify-content: center;
       color: var(--cyan); flex-shrink: 0;
+      transition: transform 0.3s var(--ease);
     }
-    .brand-title { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .brand:hover .brand-icon { transform: scale(1.05); }
+    .brand-title {
+      font-size: 16px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    }
     .brand-title span.accent { color: var(--cyan); }
     .badge-live {
-      font-family: var(--font-mono); font-size: 10px; text-transform: uppercase;
-      padding: 2px 7px; border-radius: 4px;
-      background: rgba(52, 211, 153, 0.12); color: var(--emerald);
-      border: 1px solid rgba(52, 211, 153, 0.3);
+      position: relative;
+      display: inline-flex; align-items: center; gap: 7px;
+      font-family: var(--font-mono); font-size: 10px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase;
+      padding: 3px 10px; border-radius: 999px;
+      background: rgba(16, 185, 129, 0.1); color: var(--emerald);
+      border: 1px solid rgba(16, 185, 129, 0.35);
     }
-    .brand-sub { font-size: 12px; color: var(--text-muted); }
+    .badge-live::before {
+      content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--emerald);
+      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+    .brand-sub {
+      font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--cyan); margin-top: 3px; opacity: 0.9;
+    }
 
     .search-form {
       display: flex; align-items: center; gap: 8px;
-      flex: 1; max-width: 540px; min-width: 280px;
+      flex: 1; max-width: 560px; min-width: 280px;
     }
     .input-wrapper { position: relative; flex: 1; }
     .input-wrapper input {
-      width: 100%; background: var(--bg-input); border: 1px solid var(--border-light);
+      width: 100%; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-light);
       color: var(--text-main); font-family: var(--font-mono); font-size: 13px;
-      padding: 9px 125px 9px 12px; border-radius: 8px; outline: none;
+      padding: 11px 130px 11px 14px; border-radius: 10px; outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
     }
-    .input-wrapper input:focus { border-color: var(--cyan); }
+    .input-wrapper input::placeholder { color: var(--text-dim); }
+    .input-wrapper input:focus {
+      border-color: rgba(245, 158, 11, 0.6); background: rgba(255, 255, 255, 0.05);
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.12);
+    }
 
     .quick-pills {
       position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
       display: flex; gap: 4px;
     }
     .pill-btn {
-      background: #1e293b; border: 1px solid #334155; color: #cbd5e1;
-      font-family: var(--font-mono); font-size: 10px; padding: 2px 6px;
-      border-radius: 4px; cursor: pointer;
+      background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border); color: #d4d4d8;
+      font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.04em; padding: 3px 7px;
+      border-radius: 6px; cursor: pointer; transition: all 0.2s ease;
     }
-    .pill-btn:hover { background: #334155; color: #fff; }
+    .pill-btn:hover { border-color: rgba(245, 158, 11, 0.5); color: #fff; background: rgba(255, 255, 255, 0.08); }
 
     .btn-primary {
-      background: var(--cyan-dark); color: #fff; border: none;
-      padding: 9px 16px; border-radius: 8px; font-size: 13px; font-weight: 600;
-      cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+      background: var(--cyan); color: var(--bg-main); border: none;
+      padding: 11px 18px; border-radius: 10px;
+      font-family: var(--font-mono); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
+      box-shadow: var(--amber-glow); transition: background 0.2s ease, transform 0.2s var(--ease);
     }
-    .btn-primary:hover { background: #06b6d4; }
+    .btn-primary:hover { background: #fbbf24; transform: translateY(-1px); }
+    .btn-primary.btn-install { background: var(--emerald); box-shadow: 0 0 24px -6px rgba(16, 185, 129, 0.45); }
+    .btn-primary.btn-install:hover { background: #34d399; }
 
-    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .btn-secondary {
-      background: var(--bg-card); border: 1px solid var(--border-light);
-      color: var(--text-main); padding: 8px 12px; border-radius: 8px;
-      font-size: 12px; font-weight: 500; cursor: pointer;
+      background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-light);
+      color: #e4e4e7; padding: 9px 13px; border-radius: 10px;
+      font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase;
+      cursor: pointer; transition: all 0.2s ease;
     }
-    .btn-secondary:hover { background: #1e293b; }
+    .btn-secondary:hover { border-color: rgba(245, 158, 11, 0.5); background: rgba(255, 255, 255, 0.07); color: #fff; }
 
     .status-bar {
-      background: #0a101c; border-bottom: 1px solid var(--border);
-      padding: 8px 0; font-size: 12px; color: var(--text-muted);
+      background: rgba(12, 16, 26, 0.75); border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      padding: 9px 0; font-family: var(--font-mono); font-size: 11.5px; color: var(--text-muted);
     }
     .status-inner {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
     }
-    .status-left { display: flex; align-items: center; gap: 8px; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--emerald); display: inline-block; }
-    .dot.loading { background: var(--amber); animation: pulse 1s infinite; }
+    .status-left { display: flex; align-items: center; gap: 10px; }
+    .dot {
+      position: relative; width: 9px; height: 9px; border-radius: 50%; background: var(--emerald); display: inline-block; flex-shrink: 0;
+    }
+    .dot::after {
+      content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--emerald);
+      animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+    .dot.loading, .dot.loading::after { background: var(--cyan); }
+    .dot.loading::after { animation-duration: 1s; }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); opacity: 0.85; }
+      70% { transform: scale(1.9); opacity: 0; }
+      100% { transform: scale(1.9); opacity: 0; }
+    }
     @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
 
     .summary-badges { display: flex; flex-wrap: wrap; gap: 6px; font-family: var(--font-mono); font-size: 11px; }
-    .summary-badge { background: var(--bg-card); border: 1px solid var(--border); padding: 2px 8px; border-radius: 4px; }
+    .summary-badge {
+      background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border);
+      padding: 3px 10px; border-radius: 6px;
+    }
 
-    main { flex: 1; padding: 20px 0 40px; }
+    main, main.container { flex: 1; padding-top: 28px; padding-bottom: 48px; }
 
     .tabs-header {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      gap: 12px; border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 18px;
+      gap: 12px; border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 22px;
     }
     .tabs-list { display: flex; flex-wrap: wrap; gap: 8px; }
     .tab-btn {
-      background: var(--bg-panel); border: 1px solid var(--border); color: var(--text-muted);
-      padding: 8px 14px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
+      background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border); color: #d4d4d8;
+      padding: 9px 14px; border-radius: 10px;
+      font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+      cursor: pointer; transition: all 0.2s ease;
     }
-    .tab-btn:hover { color: var(--text-main); border-color: var(--border-light); }
-    .tab-btn.active { background: rgba(34, 211, 238, 0.14); border-color: rgba(34, 211, 238, 0.45); color: var(--cyan); }
+    .tab-btn:hover { color: #fff; border-color: rgba(245, 158, 11, 0.45); background: rgba(255, 255, 255, 0.06); }
+    .tab-btn.active {
+      background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.55); color: var(--cyan);
+      box-shadow: 0 0 22px -8px rgba(245, 158, 11, 0.5);
+    }
+
+    .active-target {
+      font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted);
+    }
+    .active-target strong { color: var(--cyan); letter-spacing: 0.02em; text-transform: none; font-size: 12px; }
 
     .tab-panel { display: none; }
-    .tab-panel.active { display: block; }
+    .tab-panel.active { display: block; animation: panel-in 0.45s var(--ease); }
+    @keyframes panel-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
     .card {
-      background: var(--bg-panel); border: 1px solid var(--border); border-radius: 12px;
-      overflow: hidden; margin-bottom: 20px; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.45);
+      background: var(--glass);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border); border-radius: 16px;
+      overflow: hidden; margin-bottom: 22px; box-shadow: var(--shadow-panel);
+      transition: border-color 0.28s ease, box-shadow 0.28s ease;
     }
+    .card:hover { border-color: rgba(245, 158, 11, 0.28); }
     .card-header {
-      padding: 12px 16px; border-bottom: 1px solid var(--border);
-      background: rgba(19, 28, 46, 0.7);
+      padding: 14px 18px; border-bottom: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.02);
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
     }
-    .card-title { font-size: 14px; font-weight: 600; color: #fff; }
-    .card-subtitle { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
-    .card-body { padding: 16px; }
+    .card-title { font-size: 15px; font-weight: 800; color: #fff; letter-spacing: -0.01em; }
+    .card-subtitle { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+    .card-body { padding: 18px; }
 
     .map-toolbar {
       display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
     }
     .mode-switch {
-      display: inline-flex; background: var(--bg-input);
-      border: 1px solid var(--border-light); border-radius: 6px; overflow: hidden;
+      display: inline-flex; background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-light); border-radius: 8px; overflow: hidden;
     }
     .mode-btn {
       background: transparent; border: none; color: var(--text-muted);
       font-family: var(--font-mono); font-size: 11px; font-weight: 600;
-      padding: 5px 10px; cursor: pointer; border-right: 1px solid var(--border);
+      padding: 6px 11px; cursor: pointer; border-right: 1px solid var(--border);
+      transition: all 0.2s ease;
     }
+    .mode-btn:hover { color: #fff; }
     .mode-btn:last-child { border-right: none; }
     .mode-btn.active {
-      background: rgba(34, 211, 238, 0.18); color: var(--cyan);
+      background: rgba(245, 158, 11, 0.16); color: var(--cyan);
     }
 
     .map-select {
       background: var(--bg-input); border: 1px solid var(--border-light);
       color: var(--text-main); font-family: var(--font-mono); font-size: 11px;
-      padding: 5px 10px; border-radius: 6px; outline: none; cursor: pointer;
+      padding: 6px 10px; border-radius: 8px; outline: none; cursor: pointer;
     }
-    .map-select:focus { border-color: var(--cyan); }
+    .map-select:focus { border-color: rgba(245, 158, 11, 0.6); }
+    .map-select option { background: var(--bg-panel); }
 
     .zoom-group {
-      display: inline-flex; align-items: center; background: var(--bg-input);
-      border: 1px solid var(--border-light); border-radius: 6px; overflow: hidden;
+      display: inline-flex; align-items: center; background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-light); border-radius: 8px; overflow: hidden;
     }
     .zoom-btn {
       background: transparent; border: none; color: var(--text-main);
-      font-family: var(--font-mono); font-size: 13px; font-weight: 700;
-      padding: 4px 10px; cursor: pointer; border-right: 1px solid var(--border);
+      font-family: var(--font-mono); font-size: 12px; font-weight: 700;
+      padding: 5px 11px; cursor: pointer; border-right: 1px solid var(--border);
+      transition: all 0.2s ease;
     }
     .zoom-btn:last-child { border-right: none; }
-    .zoom-btn:hover { background: #1e293b; color: var(--cyan); }
+    .zoom-btn:hover { background: rgba(245, 158, 11, 0.12); color: var(--cyan); }
     .zoom-level-tag {
       font-family: var(--font-mono); font-size: 11px; color: var(--cyan);
       padding: 0 8px; min-width: 48px; text-align: center;
@@ -215,9 +318,9 @@
     /* LEAFLET & SVG MAP CONTAINERS */
     .map-wrapper {
       position: relative;
-      background: #060b14;
+      background: var(--bg-input);
       width: 100%;
-      height: 470px;
+      height: 480px;
       overflow: hidden;
     }
 
@@ -225,27 +328,40 @@
       width: 100%;
       height: 100%;
       z-index: 1;
-      background: #0b1322;
+      background: #0b0f17;
     }
 
-    /* Personnalisation sombre des tuiles OSM pour rester harmonieux en mode forensic */
+    /* Tuiles OSM passées en mode nuit pour rester dans l'ambiance obsidienne */
     .leaflet-tile-pane {
-      filter: brightness(0.88) contrast(1.06) saturate(0.95);
+      filter: invert(1) hue-rotate(195deg) brightness(0.82) contrast(0.92) saturate(0.55);
     }
+    .leaflet-container { font-family: var(--font-mono); }
+    .leaflet-control-attribution {
+      background: rgba(9, 9, 11, 0.78) !important; color: var(--text-dim) !important;
+    }
+    .leaflet-control-attribution a { color: var(--text-muted) !important; }
+    .leaflet-bar a {
+      background: rgba(12, 16, 26, 0.92) !important; color: #fff !important;
+      border-bottom-color: var(--border) !important;
+    }
+    .leaflet-bar a:hover { color: var(--cyan) !important; }
+    .leaflet-bar { border: 1px solid var(--border-light) !important; }
 
     .leaflet-popup-content-wrapper, .leaflet-popup-tip {
-      background: #0a101d;
-      color: #f1f5f9;
-      border: 1px solid #22d3ee;
+      background: rgba(12, 16, 26, 0.96);
+      color: #fafafa;
+      border: 1px solid rgba(245, 158, 11, 0.55);
       font-family: var(--font-mono);
       font-size: 11px;
+      box-shadow: var(--shadow-panel);
     }
+    .leaflet-popup-content-wrapper { border-radius: 12px; }
 
     .svg-map-stage {
       position: relative;
       width: 100%;
       height: 100%;
-      background: radial-gradient(circle at 50% 45%, #0b1426 0%, #04070d 100%);
+      background: radial-gradient(circle at 50% 45%, #0f1c3a 0%, #070B14 70%, #09090B 100%);
       cursor: grab;
       display: none;
     }
@@ -262,32 +378,46 @@
     @keyframes dashFlow { to { stroke-dashoffset: -24; } }
     .route-arc { stroke-dasharray: 6 6; animation: dashFlow 1.1s linear infinite; }
 
+    /* Ligne de balayage discrète sur la carte */
+    .map-wrapper::after {
+      content: ""; position: absolute; left: 0; right: 0; top: 0; height: 22%;
+      z-index: 440; pointer-events: none;
+      background: linear-gradient(180deg, transparent 0%, rgba(245, 158, 11, 0.035) 88%, rgba(245, 158, 11, 0.12) 100%);
+      animation: scanline 5s linear infinite;
+    }
+    @keyframes scanline { 0% { transform: translateY(-100%); } 100% { transform: translateY(460%); } }
+    @media (prefers-reduced-motion: reduce) {
+      .map-wrapper::after, .dot::after, .badge-live::before, .route-arc { animation: none; }
+      .tab-panel.active { animation: none; }
+    }
+
     .map-hud-bottom {
       position: absolute; bottom: 10px; left: 12px; z-index: 450;
-      background: rgba(7, 11, 20, 0.88); border: 1px solid var(--border-light);
-      border-radius: 6px; padding: 4px 10px; font-family: var(--font-mono); font-size: 10px;
+      background: rgba(9, 9, 11, 0.86); border: 1px solid var(--border-light);
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      border-radius: 8px; padding: 5px 11px; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.04em;
       color: var(--text-muted); pointer-events: none;
     }
 
     .map-tooltip {
       position: absolute; z-index: 500;
-      background: rgba(7, 11, 20, 0.96); border: 1px solid var(--cyan);
-      border-radius: 8px; padding: 10px 12px; font-size: 11px; font-family: var(--font-mono);
-      pointer-events: none; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.8);
+      background: rgba(12, 16, 26, 0.96); border: 1px solid rgba(245, 158, 11, 0.55);
+      border-radius: 12px; padding: 10px 12px; font-size: 11px; font-family: var(--font-mono);
+      pointer-events: none; box-shadow: var(--shadow-panel);
       min-width: 220px; display: none;
     }
     .map-tooltip.visible { display: block; }
 
     .map-legend {
-      padding: 10px 16px; background: var(--bg-panel); border-top: 1px solid var(--border);
+      padding: 11px 18px; background: rgba(255, 255, 255, 0.02); border-top: 1px solid var(--border);
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
       gap: 12px; font-size: 11px; color: var(--text-muted);
     }
-    .legend-items { display: flex; flex-wrap: wrap; gap: 14px; }
-    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
-    .legend-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+    .legend-items { display: flex; flex-wrap: wrap; gap: 14px; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.04em; text-transform: uppercase; }
+    .legend-item { display: inline-flex; align-items: center; gap: 7px; }
+    .legend-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; box-shadow: 0 0 10px currentColor; }
 
-    .grid-2-1 { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
+    .grid-2-1 { display: grid; grid-template-columns: 2fr 1fr; gap: 22px; }
     .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 
@@ -298,68 +428,139 @@
     }
 
     .hop-card {
-      background: var(--bg-input); border: 1px solid var(--border);
-      border-radius: 8px; padding: 11px; cursor: pointer; transition: all 0.15s;
+      background: rgba(7, 11, 20, 0.7); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px; cursor: pointer;
+      transition: transform 0.28s var(--ease), border-color 0.28s ease, box-shadow 0.28s ease, background 0.28s ease;
     }
-    .hop-card:hover { border-color: var(--border-light); }
-    .hop-card.selected { border-color: var(--cyan); background: rgba(34, 211, 238, 0.07); }
+    .hop-card:hover {
+      transform: translateY(-2px); border-color: rgba(245, 158, 11, 0.45);
+      box-shadow: 0 18px 36px -22px rgba(245, 158, 11, 0.3);
+    }
+    .hop-card.selected {
+      border-color: rgba(245, 158, 11, 0.7); background: rgba(245, 158, 11, 0.07);
+      box-shadow: 0 0 24px -10px rgba(245, 158, 11, 0.5);
+    }
     .hop-card-top {
       display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 5px; font-family: var(--font-mono); font-size: 11px;
+      margin-bottom: 6px; font-family: var(--font-mono); font-size: 11px;
     }
     .hop-badge {
-      background: var(--bg-card); color: var(--cyan);
-      padding: 2px 7px; border-radius: 4px; font-weight: 700;
+      background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.32); color: var(--cyan);
+      font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.06em; text-transform: uppercase;
+      padding: 2px 8px; border-radius: 6px; font-weight: 700;
     }
-    .hop-org { font-size: 13px; font-weight: 600; color: #fff; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hop-org { font-size: 13.5px; font-weight: 700; color: #fff; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .hop-meta { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     .inspector-box {
-      background: var(--bg-input); border: 1px solid var(--border);
-      border-radius: 8px; padding: 12px; font-family: var(--font-mono); font-size: 12px; line-height: 1.7;
+      background: rgba(7, 11, 20, 0.7); border: 1px solid var(--border);
+      border-radius: 12px; padding: 13px; font-family: var(--font-mono); font-size: 12px; line-height: 1.75;
     }
     .inspector-links {
       display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);
     }
     .ext-link {
-      background: var(--bg-card); border: 1px solid var(--border-light); color: var(--cyan);
-      text-decoration: none; font-family: var(--font-mono); font-size: 11px; padding: 5px 10px; border-radius: 6px;
+      background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-light); color: var(--cyan);
+      text-decoration: none; font-family: var(--font-mono); font-size: 11px; padding: 6px 11px; border-radius: 8px;
+      transition: all 0.2s ease;
     }
-    .ext-link:hover { background: #1e293b; }
+    .ext-link:hover { border-color: rgba(245, 158, 11, 0.55); background: rgba(245, 158, 11, 0.1); }
 
     .table-responsive { width: 100%; overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: 12px; text-align: left; }
-    th { background: var(--bg-input); color: var(--text-muted); font-weight: 600; padding: 10px 14px; border-bottom: 1px solid var(--border); white-space: nowrap; }
-    td { padding: 10px 14px; border-bottom: 1px solid rgba(30, 41, 59, 0.6); white-space: nowrap; }
-    tr:hover td { background: rgba(30, 41, 59, 0.35); }
+    th {
+      background: rgba(7, 11, 20, 0.8); color: var(--cyan); font-weight: 600;
+      font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase;
+      padding: 11px 14px; border-bottom: 1px solid var(--border); white-space: nowrap;
+    }
+    td { padding: 11px 14px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); white-space: nowrap; }
+    tr:hover td { background: rgba(245, 158, 11, 0.05); }
 
     .dns-entry {
-      background: var(--bg-input); border: 1px solid var(--border);
-      padding: 8px 10px; border-radius: 6px; font-family: var(--font-mono); font-size: 12px; word-break: break-all; margin-top: 6px;
+      background: rgba(7, 11, 20, 0.7); border: 1px solid var(--border);
+      padding: 8px 11px; border-radius: 8px; font-family: var(--font-mono); font-size: 12px; word-break: break-all; margin-top: 6px;
     }
 
     .sub-cloud {
-      display: flex; flex-wrap: wrap; gap: 8px; background: var(--bg-input);
-      border: 1px solid var(--border); border-radius: 8px; padding: 12px; max-height: 220px; overflow-y: auto; margin-top: 10px;
+      display: flex; flex-wrap: wrap; gap: 8px; background: rgba(7, 11, 20, 0.7);
+      border: 1px solid var(--border); border-radius: 12px; padding: 12px; max-height: 220px; overflow-y: auto; margin-top: 10px;
     }
     .sub-tag {
-      background: var(--bg-card); border: 1px solid var(--border-light); color: var(--text-main);
-      font-family: var(--font-mono); font-size: 11px; padding: 4px 9px; border-radius: 5px; cursor: pointer;
+      background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border-light); color: var(--text-main);
+      font-family: var(--font-mono); font-size: 11px; padding: 4px 10px; border-radius: 6px; cursor: pointer;
+      transition: all 0.2s ease;
     }
-    .sub-tag:hover { border-color: var(--cyan); color: var(--cyan); }
+    .sub-tag:hover { border-color: rgba(245, 158, 11, 0.6); color: var(--cyan); background: rgba(245, 158, 11, 0.08); }
 
-    .cli-box { background: var(--bg-input); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; margin-bottom: 12px; }
+    .cli-box {
+      background: rgba(7, 11, 20, 0.85); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px 14px; margin-bottom: 12px; position: relative;
+    }
+    .cli-box::before {
+      content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 2px; border-radius: 2px;
+      background: linear-gradient(180deg, var(--cyan), rgba(245, 158, 11, 0));
+    }
     .cli-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 10px; }
-    .cli-title { font-size: 12px; font-weight: 600; color: #cbd5e1; }
-    .cli-code { font-family: var(--font-mono); font-size: 12px; color: var(--cyan); overflow-x: auto; white-space: pre; }
+    .cli-title { font-size: 12.5px; font-weight: 700; color: #e4e4e7; }
+    .cli-code { font-family: var(--font-mono); font-size: 12px; color: var(--emerald); overflow-x: auto; white-space: pre; }
 
     footer {
-      border-top: 1px solid var(--border); padding: 14px 20px; text-align: center;
-      font-size: 12px; color: var(--text-dim); background: var(--bg-panel);
+      border-top: 1px solid var(--border); padding: 18px 20px; text-align: center;
+      font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;
+      color: var(--text-dim); background: rgba(9, 9, 11, 0.88);
     }
+    footer .accent { color: var(--cyan); }
+
+    /* Barres de défilement discrètes */
+    * { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.15) transparent; }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 8px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(245, 158, 11, 0.5); }
+    ::-webkit-scrollbar-track { background: transparent; }
+
+    /* Mobile : en-tête compact et onglets défilants */
+    @media (max-width: 640px) {
+      header { position: relative; }
+      .header-inner { gap: 12px; padding: 12px 0; }
+      .brand-title { font-size: 14px; letter-spacing: 0.1em; }
+      .badge-live { display: none; }
+      .search-form { min-width: 100%; }
+      .btn-primary { padding: 11px 14px; }
+      .header-actions { width: 100%; }
+      .header-actions .btn-secondary { flex: 1; padding: 9px 8px; text-align: center; }
+      .tabs-list { flex-wrap: nowrap; overflow-x: auto; width: 100%; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+      .tab-btn { flex-shrink: 0; }
+      .card-header, .card-body { padding-left: 14px; padding-right: 14px; }
+    }
+
+    :focus-visible { outline: 2px solid rgba(245, 158, 11, 0.8); outline-offset: 2px; }
   </style>
 </head>
 <body>
+
+  <!-- Arrière-plan : grille technique, halos Bleu Nuit Tactique et circuits ambrés -->
+  <div class="bg-decor" aria-hidden="true">
+    <div class="bg-halo h1"></div>
+    <div class="bg-halo h2"></div>
+    <svg class="bg-circuit tr" viewBox="0 0 420 260" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M420 30H312L280 62H192" stroke="#F59E0B" stroke-width="1.2" />
+      <circle cx="188" cy="62" r="3.5" stroke="#F59E0B" stroke-width="1.2" />
+      <path d="M420 76H342L302 116H242" stroke="#F59E0B" stroke-width="1" stroke-opacity="0.7" />
+      <circle cx="238" cy="116" r="3" stroke="#F59E0B" stroke-width="1" />
+      <path d="M366 0V42L332 76V154L296 190" stroke="#F59E0B" stroke-width="1" stroke-opacity="0.58" />
+      <circle cx="293" cy="193" r="3.5" stroke="#F59E0B" stroke-width="1.2" />
+      <path d="M398 0V124L372 150V220" stroke="#F59E0B" stroke-width="1" stroke-opacity="0.45" />
+      <circle cx="372" cy="224" r="3" stroke="#F59E0B" stroke-width="1" />
+    </svg>
+    <svg class="bg-circuit bl" viewBox="0 0 380 240" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M0 198H110L148 160H235" stroke="#F59E0B" stroke-width="1.2" />
+      <circle cx="239" cy="160" r="3.5" stroke="#F59E0B" stroke-width="1.2" />
+      <path d="M0 148H72L108 112H165" stroke="#F59E0B" stroke-width="1" stroke-opacity="0.7" />
+      <circle cx="169" cy="112" r="3" stroke="#F59E0B" stroke-width="1" />
+      <path d="M52 240V182L88 146V84" stroke="#F59E0B" stroke-width="1" stroke-opacity="0.55" />
+      <circle cx="88" cy="80" r="3" stroke="#F59E0B" stroke-width="1" />
+    </svg>
+  </div>
 
   <header>
     <div class="container header-inner">
@@ -373,9 +574,9 @@
         <div>
           <div class="brand-title">
             NetTrace <span class="accent">Forensic</span>
-            <span class="badge-live">Carte Normale (Leaflet) + SVG</span>
+            <span class="badge-live">En ligne · Hors ligne</span>
           </div>
-          <div class="brand-sub">Cartographie DNS, BGP/ASN, Transit rDNS &amp; Vecteurs d'Origine</div>
+          <div class="brand-sub">DNS · BGP/ASN · rDNS · Origine</div>
         </div>
       </div>
 
@@ -396,7 +597,7 @@
       </form>
 
       <div class="header-actions">
-        <button type="button" id="pwaInstallBtn" class="btn-primary" style="display:none; background:#059669;" onclick="triggerPwaInstall()">&#43; Installer l'App</button>
+        <button type="button" id="pwaInstallBtn" class="btn-primary btn-install" style="display:none;" onclick="triggerPwaInstall()">&#43; Installer l'App</button>
         <button type="button" class="btn-secondary" onclick="exportMarkdown()">&#8681; Rapport .MD</button>
         <button type="button" class="btn-secondary" onclick="exportJson()">&#123;&#125; JSON</button>
         <button type="button" class="btn-secondary" onclick="downloadPythonCli()">&#62;_ Script .PY</button>
@@ -423,8 +624,8 @@
         <button id="tab-origin" class="tab-btn" onclick="switchTab('origin')">4. Certificats TLS &amp; Origine</button>
         <button id="tab-cli" class="tab-btn" onclick="switchTab('cli')">5. Commandes Terminal</button>
       </div>
-      <div style="font-family:var(--font-mono); font-size:12px; color:var(--text-muted);">
-        Cible active : <strong id="activeTargetLabel" style="color:var(--cyan);">cloudflare.com</strong>
+      <div class="active-target">
+        Cible active : <strong id="activeTargetLabel">cloudflare.com</strong>
       </div>
     </div>
 
@@ -481,18 +682,18 @@
             <svg id="worldMapSvg" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid meet">
               <defs>
                 <pattern id="gridMinor" width="25" height="25" patternUnits="userSpaceOnUse">
-                  <path d="M 25 0 L 0 0 0 25" fill="none" stroke="#162033" stroke-width="0.4"/>
+                  <path d="M 25 0 L 0 0 0 25" fill="none" stroke="#121a2c" stroke-width="0.4"/>
                 </pattern>
                 <pattern id="gridMajor" width="100" height="100" patternUnits="userSpaceOnUse">
                   <rect width="100" height="100" fill="url(#gridMinor)"/>
-                  <path d="M 100 0 L 0 0 0 100" fill="none" stroke="#1e2d47" stroke-width="0.8"/>
+                  <path d="M 100 0 L 0 0 0 100" fill="none" stroke="#1a2a4d" stroke-width="0.8"/>
                 </pattern>
               </defs>
               <rect x="-500" y="-500" width="2000" height="1500" fill="url(#gridMajor)" />
-              <line x1="0" y1="250" x2="1000" y2="250" stroke="#293b59" stroke-width="0.8" stroke-dasharray="5 5" />
-              <line x1="500" y1="0" x2="500" y2="500" stroke="#293b59" stroke-width="0.8" stroke-dasharray="5 5" />
+              <line x1="0" y1="250" x2="1000" y2="250" stroke="#2a3550" stroke-width="0.8" stroke-dasharray="5 5" />
+              <line x1="500" y1="0" x2="500" y2="500" stroke="#2a3550" stroke-width="0.8" stroke-dasharray="5 5" />
 
-              <g id="continentsLayer" fill="#131e33" stroke="#2b3f63" stroke-width="0.9" stroke-linejoin="round">
+              <g id="continentsLayer" fill="#10203f" stroke="#29467f" stroke-width="0.9" stroke-linejoin="round">
                 <path d="M 45,68 L 95,62 L 130,52 L 195,48 L 245,56 L 285,82 L 315,108 L 302,132 L 282,145 L 272,172 L 258,185 L 242,175 L 218,180 L 192,168 L 165,152 L 152,125 L 132,102 L 88,92 L 45,84 Z" />
                 <path d="M 165,152 L 192,168 L 215,188 L 242,208 L 265,222 L 278,228 L 272,235 L 248,222 L 215,205 L 185,182 Z" />
                 <path d="M 332,22 L 415,18 L 435,48 L 405,78 L 368,85 L 342,62 Z" />
@@ -517,8 +718,8 @@
             </svg>
 
             <div id="mapTooltip" class="map-tooltip">
-              <div id="tooltipTitle" style="color:#22d3ee; font-weight:700; margin-bottom:4px;"></div>
-              <div id="tooltipBody" style="color:#cbd5e1; line-height:1.5;"></div>
+              <div id="tooltipTitle" style="color:#F59E0B; font-weight:700; margin-bottom:4px;"></div>
+              <div id="tooltipBody" style="color:#d4d4d8; line-height:1.5;"></div>
             </div>
           </div>
 
@@ -529,11 +730,11 @@
 
         <div class="map-legend">
           <div class="legend-items">
-            <span class="legend-item"><span class="legend-dot" style="background:#34d399;"></span>Client / Source</span>
-            <span class="legend-item"><span class="legend-dot" style="background:#22d3ee;"></span>IXP / Peering</span>
-            <span class="legend-item"><span class="legend-dot" style="background:#818cf8;"></span>Transit Tier-1</span>
-            <span class="legend-item"><span class="legend-dot" style="background:#fbbf24;"></span>Edge / CDN</span>
-            <span class="legend-item"><span class="legend-dot" style="background:#f43f5e;"></span>Serveur d'Origine</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#10B981; color:#10B981;"></span>Client / Source</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#3B82F6; color:#3B82F6;"></span>IXP / Peering</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#818cf8; color:#818cf8;"></span>Transit Tier-1</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#F59E0B; color:#F59E0B;"></span>Edge / CDN</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#f43f5e; color:#f43f5e;"></span>Serveur d'Origine</span>
           </div>
           <span>Cliquez sur un marqueur ou une carte ASN pour centrer la vue</span>
         </div>
@@ -630,7 +831,7 @@
   </main>
 
   <footer>
-    NetTrace Forensic — Carte Normale Leaflet + Carte Vectorielle SVG.
+    NetTrace <span class="accent">Forensic</span> · Carte Leaflet + Carte vectorielle SVG · Fonctionne hors ligne
   </footer>
 
   <script>
@@ -688,12 +889,12 @@
 
     function getRoleColor(role) {
       switch (role) {
-        case "client": return "#34d399";
-        case "ixp": return "#22d3ee";
+        case "client": return "#10B981";
+        case "ixp": return "#3B82F6";
         case "transit": return "#818cf8";
-        case "edge": return "#fbbf24";
+        case "edge": return "#F59E0B";
         case "origin": return "#f43f5e";
-        default: return "#94a3b8";
+        default: return "#a1a1aa";
       }
     }
 
@@ -751,7 +952,7 @@
         const marker = L.circleMarker(latlng, {
           radius: isSelected ? 10 : 7.5,
           fillColor: color,
-          color: "#070b14",
+          color: "#09090B",
           weight: 2,
           opacity: 1,
           fillOpacity: 0.92
@@ -918,14 +1119,14 @@
         dot.setAttribute("cx", pt.x);
         dot.setAttribute("cy", pt.y);
         dot.setAttribute("r", (1.6 * scale).toFixed(2));
-        dot.setAttribute("fill", "#475569");
+        dot.setAttribute("fill", "#52525b");
         layer.appendChild(dot);
 
         if (!tooCloseToHop && (zoomFactor >= 1.8 || city.tier === 1)) {
           const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
           txt.setAttribute("x", pt.x + 3.5 * scale);
           txt.setAttribute("y", pt.y + 2.2 * scale);
-          txt.setAttribute("fill", "#64748b");
+          txt.setAttribute("fill", "#71717a");
           txt.setAttribute("font-size", (7.2 * scale).toFixed(2));
           txt.setAttribute("font-family", "sans-serif");
           txt.textContent = city.name;
@@ -1007,7 +1208,7 @@
         const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
         circle.setAttribute("cx", pt.x); circle.setAttribute("cy", pt.y);
         circle.setAttribute("r", ((isSelected ? 5.0 : 3.8) * scale).toFixed(2));
-        circle.setAttribute("fill", color); circle.setAttribute("stroke", "#070b14");
+        circle.setAttribute("fill", color); circle.setAttribute("stroke", "#09090B");
         circle.setAttribute("stroke-width", (1.3 * scale).toFixed(2));
         g.appendChild(circle);
 
@@ -1044,8 +1245,8 @@
         bgRect.setAttribute("x", boxX); bgRect.setAttribute("y", boxY);
         bgRect.setAttribute("width", boxWidth); bgRect.setAttribute("height", boxHeight);
         bgRect.setAttribute("rx", (3 * scale).toFixed(2));
-        bgRect.setAttribute("fill", "#070b14"); bgRect.setAttribute("fill-opacity", "0.9");
-        bgRect.setAttribute("stroke", isSelected ? "#22d3ee" : color);
+        bgRect.setAttribute("fill", "#09090B"); bgRect.setAttribute("fill-opacity", "0.9");
+        bgRect.setAttribute("stroke", isSelected ? "#F59E0B" : color);
         bgRect.setAttribute("stroke-width", ((isSelected ? 1.1 : 0.7) * scale).toFixed(2));
         g.appendChild(bgRect);
 
@@ -1053,7 +1254,7 @@
         label.setAttribute("x", boxX + boxWidth / 2);
         label.setAttribute("y", boxY + boxHeight * 0.72);
         label.setAttribute("text-anchor", "middle");
-        label.setAttribute("fill", "#f8fafc");
+        label.setAttribute("fill", "#fafafa");
         label.setAttribute("font-size", fontSize.toFixed(2));
         label.setAttribute("font-family", "monospace");
         label.setAttribute("font-weight", "bold");
@@ -1070,10 +1271,10 @@
       const tooltip = document.getElementById("mapTooltip");
       document.getElementById("tooltipTitle").textContent = `Saut #${pt.hop} — ${pt.roleLabel}`;
       document.getElementById("tooltipBody").innerHTML = `
-        <div><span style="color:#64748b;">ASN :</span> ${pt.asn} (${pt.org})</div>
-        <div><span style="color:#64748b;">IP :</span> ${pt.ip}</div>
-        <div><span style="color:#64748b;">Lieu :</span> ${pt.city} [${pt.iata}]</div>
-        <div><span style="color:#64748b;">RTT :</span> ${pt.rtt}</div>
+        <div><span style="color:#71717a;">ASN :</span> ${pt.asn} (${pt.org})</div>
+        <div><span style="color:#71717a;">IP :</span> ${pt.ip}</div>
+        <div><span style="color:#71717a;">Lieu :</span> ${pt.city} [${pt.iata}]</div>
+        <div><span style="color:#71717a;">RTT :</span> ${pt.rtt}</div>
       `;
       tooltip.classList.add("visible");
       const rect = document.getElementById("mapWrapper").getBoundingClientRect();
@@ -1249,7 +1450,7 @@
           <div onclick="selectHop(${idx}, true)" class="hop-card ${selected}" title="Cliquer pour centrer et zoomer sur ${h.city}">
             <div class="hop-card-top">
               <span class="hop-badge">Saut #${h.hop} • ${h.asn}</span>
-              <span style="color:#94a3b8;">${h.rtt}</span>
+              <span style="color:#a1a1aa;">${h.rtt}</span>
             </div>
             <div class="hop-org">${h.org}</div>
             <div class="hop-meta">${h.ip} — ${h.city}</div>
@@ -1265,12 +1466,12 @@
       document.getElementById("nodeInspectorContent").innerHTML = `
         <div class="inspector-box">
           <div style="color:var(--cyan); font-weight:700; margin-bottom:4px;">${h.roleLabel}</div>
-          <div><span style="color:#64748b;">ASN :</span> <strong>${h.asn}</strong></div>
-          <div><span style="color:#64748b;">Organisation :</span> ${h.org}</div>
-          <div><span style="color:#64748b;">Adresse IP :</span> <span style="color:var(--emerald);">${h.ip}</span></div>
-          <div><span style="color:#64748b;">rDNS (PTR) :</span> <span style="word-break:break-all;">${h.rdns}</span></div>
-          <div><span style="color:#64748b;">Préfixe BGP :</span> <span style="color:var(--amber);">${h.prefix}</span></div>
-          <div><span style="color:#64748b;">Localisation :</span> ${h.city} (${h.iata})</div>
+          <div><span style="color:#71717a;">ASN :</span> <strong>${h.asn}</strong></div>
+          <div><span style="color:#71717a;">Organisation :</span> ${h.org}</div>
+          <div><span style="color:#71717a;">Adresse IP :</span> <span style="color:var(--emerald);">${h.ip}</span></div>
+          <div><span style="color:#71717a;">rDNS (PTR) :</span> <span style="word-break:break-all;">${h.rdns}</span></div>
+          <div><span style="color:#71717a;">Préfixe BGP :</span> <span style="color:var(--amber);">${h.prefix}</span></div>
+          <div><span style="color:#71717a;">Localisation :</span> ${h.city} (${h.iata})</div>
           <div style="margin-top:8px;">
             <button type="button" class="pill-btn" style="padding:4px 8px; color:var(--cyan);" onclick="focusOnLatLon(${h.lat}, ${h.lon}, 13)">
               &#128269; Zoomer sur cette ville
@@ -1291,12 +1492,12 @@
         const iataInfo = decodeIataFromHostname(h.rdns);
         return `
           <tr>
-            <td style="color:#94a3b8;">${h.hop}</td>
+            <td style="color:#a1a1aa;">${h.hop}</td>
             <td style="color:var(--cyan); font-weight:700;">${h.asn}</td>
             <td style="color:var(--emerald);">${h.ip}</td>
             <td>${h.rdns}</td>
             <td style="color:var(--amber);">${iataInfo ? `${iataInfo.city} [${iataInfo.code}]` : h.city}</td>
-            <td style="color:#94a3b8;">${h.loss}</td>
+            <td style="color:#a1a1aa;">${h.loss}</td>
             <td style="font-weight:600;">${h.rtt}</td>
           </tr>
         `;
@@ -1309,13 +1510,13 @@
       grid.innerHTML = types.map(type => {
         const records = currentState.dns[type] || [];
         const listHtml = records.length
-          ? records.map(r => `<div class="dns-entry">${r.data} <span style="color:#64748b; font-size:10px;">(TTL ${r.TTL}s)</span></div>`).join("")
-          : `<div style="font-size:12px; color:#64748b; font-style:italic; margin-top:6px;">Aucun enregistrement ${type} trouvé.</div>`;
+          ? records.map(r => `<div class="dns-entry">${r.data} <span style="color:#71717a; font-size:10px;">(TTL ${r.TTL}s)</span></div>`).join("")
+          : `<div style="font-size:12px; color:#71717a; font-style:italic; margin-top:6px;">Aucun enregistrement ${type} trouvé.</div>`;
         return `
           <div class="card" style="margin-bottom:0;">
             <div class="card-header">
               <span class="hop-badge">Enregistrement ${type}</span>
-              <span style="font-size:11px; color:#64748b;">${records.length} entrée(s)</span>
+              <span style="font-size:11px; color:#71717a;">${records.length} entrée(s)</span>
             </div>
             <div class="card-body">${listHtml}</div>
           </div>
@@ -1337,20 +1538,20 @@
       document.getElementById("originVectorsList").innerHTML = `
         <div class="inspector-box">
           <div style="color:var(--cyan); font-weight:700; margin-bottom:4px;">1. Enregistrements MX (Mail)</div>
-          <div style="font-family:var(--font-sans); font-size:12px; color:#94a3b8;">
-            ${mxRecords.length ? `Serveur mail : <code style="color:#f1f5f9;">${mxRecords[0].data}</code>.` : "Aucun enregistrement MX public."}
+          <div style="font-family:var(--font-sans); font-size:12px; color:#a1a1aa;">
+            ${mxRecords.length ? `Serveur mail : <code style="color:#fafafa;">${mxRecords[0].data}</code>.` : "Aucun enregistrement MX public."}
           </div>
         </div>
         <div class="inspector-box">
           <div style="color:var(--amber); font-weight:700; margin-bottom:4px;">2. Politique SPF (TXT)</div>
-          <div style="font-family:var(--font-sans); font-size:12px; color:#94a3b8; word-break:break-all;">
-            ${spfRecord ? `IP autorisée : <code style="color:#f1f5f9;">${spfRecord.data}</code>` : "Aucun enregistrement SPF détecté."}
+          <div style="font-family:var(--font-sans); font-size:12px; color:#a1a1aa; word-break:break-all;">
+            ${spfRecord ? `IP autorisée : <code style="color:#fafafa;">${spfRecord.data}</code>` : "Aucun enregistrement SPF détecté."}
           </div>
         </div>
         <div class="inspector-box">
           <div style="color:var(--emerald); font-weight:700; margin-bottom:4px;">3. Empreinte TLS &amp; Shodan</div>
-          <div style="font-family:var(--font-sans); font-size:12px; color:#94a3b8;">
-            Filtre Censys/Shodan : <code style="color:#f1f5f9;">ssl.cert.subject.cn:"${currentState.cleanDomain}"</code>
+          <div style="font-family:var(--font-sans); font-size:12px; color:#a1a1aa;">
+            Filtre Censys/Shodan : <code style="color:#fafafa;">ssl.cert.subject.cn:"${currentState.cleanDomain}"</code>
           </div>
         </div>
       `;
@@ -1358,7 +1559,7 @@
       const subList = document.getElementById("crtSubdomainsList");
       subList.innerHTML = currentState.subdomains.length
         ? currentState.subdomains.map(s => `<span onclick="quickTarget('${s}')" class="sub-tag">${s}</span>`).join("")
-        : `<span style="color:#64748b; font-size:12px;">Aucun sous-domaine retourné par crt.sh.</span>`;
+        : `<span style="color:#71717a; font-size:12px;">Aucun sous-domaine retourné par crt.sh.</span>`;
     }
 
     function renderCliCommands() {

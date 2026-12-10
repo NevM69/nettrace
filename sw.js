@@ -1,9 +1,11 @@
-const CACHE_NAME = 'nettrace-forensic-pwa-v1';
+const CACHE_NAME = 'nettrace-forensic-pwa-v2';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './icon.svg'
+  './icon.svg',
+  './fonts/plus-jakarta-sans-latin.woff2',
+  './fonts/jetbrains-mono-latin.woff2'
 ];
 
 self.addEventListener('install', (event) => {
