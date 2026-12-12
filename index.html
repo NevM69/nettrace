@@ -533,6 +533,99 @@
       .card-header, .card-body { padding-left: 14px; padding-right: 14px; }
     }
 
+    /* ===== Onglet Route Traceroute (sortie collée) ===== */
+    .rt-input-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; }
+    @media (max-width: 900px) { .rt-input-grid { grid-template-columns: 1fr; } }
+    .rt-textarea {
+      width: 100%; min-height: 190px; resize: vertical;
+      background: var(--bg-input); border: 1px solid var(--border-light); border-radius: 12px;
+      color: #e4e4e7; font-family: var(--font-mono); font-size: 12px; line-height: 1.6;
+      padding: 12px 14px; outline: none; white-space: pre; overflow-x: auto;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .rt-textarea::placeholder { color: var(--text-dim); }
+    .rt-textarea:focus { border-color: rgba(245, 158, 11, 0.6); box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.12); }
+    .rt-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .rt-help { font-size: 12px; color: var(--text-muted); line-height: 1.6; }
+    .rt-help .cli-code { font-size: 11.5px; margin: 4px 0 10px; padding: 8px 10px; background: rgba(7, 11, 20, 0.85); border: 1px solid var(--border); border-radius: 8px; }
+    .rt-error { margin-top: 12px; font-family: var(--font-mono); font-size: 12px; color: var(--rose); }
+
+    .rt-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 22px; }
+    @media (max-width: 900px) { .rt-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .rt-stat {
+      background: var(--glass); border: 1px solid var(--border); border-radius: 14px; padding: 13px 15px;
+      box-shadow: var(--shadow-panel); min-width: 0;
+    }
+    .rt-stat-label { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); }
+    .rt-stat-value { font-size: 20px; font-weight: 800; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .rt-stat-sub { font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .rt-chart-wrap { width: 100%; overflow-x: auto; }
+    .rt-chart { display: block; width: 100%; min-width: 560px; height: auto; }
+    .rt-legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); }
+    .rt-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+
+    .rt-route { position: relative; }
+    .rt-hop { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 14px; position: relative; }
+    .rt-rail { position: relative; display: flex; justify-content: center; }
+    .rt-rail::after {
+      content: ""; position: absolute; top: 40px; bottom: -4px; left: 50%; width: 2px; transform: translateX(-50%);
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.55), rgba(245, 158, 11, 0.15));
+    }
+    .rt-hop:last-child .rt-rail::after { display: none; }
+    .rt-hop.is-timeout .rt-rail::after, .rt-hop.next-timeout .rt-rail::after {
+      background: repeating-linear-gradient(180deg, rgba(161, 161, 170, 0.5) 0 5px, transparent 5px 10px);
+    }
+    .rt-node {
+      position: relative; z-index: 1; width: 36px; height: 36px; margin-top: 4px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--font-mono); font-size: 12px; font-weight: 700;
+      background: var(--bg-panel); border: 2px solid var(--node-color, var(--cyan)); color: var(--node-color, var(--cyan));
+      box-shadow: 0 0 18px -6px var(--node-color, var(--cyan));
+    }
+    .rt-hop.is-timeout .rt-node { border-style: dashed; color: var(--text-dim); border-color: rgba(161, 161, 170, 0.55); box-shadow: none; }
+    .rt-node.is-endpoint { width: 36px; height: 36px; }
+    .rt-body {
+      background: rgba(7, 11, 20, 0.55); border: 1px solid var(--border); border-radius: 12px;
+      padding: 11px 14px; margin-bottom: 12px; min-width: 0; transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .rt-body:hover { border-color: rgba(245, 158, 11, 0.35); background: rgba(245, 158, 11, 0.04); }
+    .rt-hop.is-timeout .rt-body { background: rgba(255, 255, 255, 0.015); border-style: dashed; }
+    .rt-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 14px; }
+    .rt-host { font-size: 13.5px; font-weight: 700; color: #fff; word-break: break-all; }
+    .rt-ip { font-family: var(--font-mono); font-size: 11.5px; color: var(--emerald); margin-top: 1px; word-break: break-all; }
+    .rt-avg { font-family: var(--font-mono); font-size: 15px; font-weight: 700; white-space: nowrap; }
+    .rt-delta { font-family: var(--font-mono); font-size: 11px; margin-left: 6px; color: var(--text-dim); }
+    .rt-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+    .rt-probe {
+      font-family: var(--font-mono); font-size: 11px; padding: 2px 8px; border-radius: 6px;
+      background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border-light); color: #e4e4e7;
+    }
+    .rt-probe.lost { color: var(--text-dim); border-style: dashed; }
+    .rt-probe.spike { color: var(--rose); border-color: rgba(244, 63, 94, 0.45); background: rgba(244, 63, 94, 0.08); }
+    .rt-tag {
+      font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 700;
+      padding: 2px 7px; border-radius: 6px; border: 1px solid currentColor; opacity: 0.9;
+    }
+    .rt-bar { height: 4px; border-radius: 4px; background: rgba(255, 255, 255, 0.06); margin-top: 9px; overflow: hidden; }
+    .rt-bar > span { display: block; height: 100%; border-radius: 4px; }
+    .rt-note { font-size: 11.5px; color: var(--text-muted); margin-top: 7px; line-height: 1.5; }
+    .rt-note b { color: #e4e4e7; font-weight: 600; }
+    .rt-net-change {
+      margin: -2px 0 12px 58px; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--text-dim); display: flex; align-items: center; gap: 8px;
+    }
+    .rt-net-change::before { content: ""; height: 1px; width: 18px; background: var(--border-light); }
+    .rt-net-change b { color: var(--blue); font-weight: 700; letter-spacing: 0.04em; text-transform: none; font-size: 11px; }
+    @media (max-width: 640px) {
+      .rt-hop { grid-template-columns: 36px minmax(0, 1fr); gap: 10px; }
+      .rt-node { width: 32px; height: 32px; font-size: 11px; }
+      .rt-rail::after { top: 36px; }
+      .rt-net-change { margin-left: 46px; flex-wrap: wrap; gap: 4px 8px; }
+      .rt-stat-value { font-size: 17px; white-space: normal; overflow-wrap: anywhere; }
+    }
+    .rt-empty { padding: 26px 18px; text-align: center; color: var(--text-muted); font-size: 13px; }
+
     :focus-visible { outline: 2px solid rgba(245, 158, 11, 0.8); outline-offset: 2px; }
   </style>
 </head>
@@ -620,9 +713,10 @@
       <div class="tabs-list">
         <button id="tab-map" class="tab-btn active" onclick="switchTab('map')">1. Carte Mondiale &amp; Chemin BGP</button>
         <button id="tab-mtr" class="tab-btn" onclick="switchTab('mtr')">2. Table MTR / Sauts rDNS</button>
-        <button id="tab-dns" class="tab-btn" onclick="switchTab('dns')">3. Enregistrements DNS (DoH)</button>
-        <button id="tab-origin" class="tab-btn" onclick="switchTab('origin')">4. Certificats TLS &amp; Origine</button>
-        <button id="tab-cli" class="tab-btn" onclick="switchTab('cli')">5. Commandes Terminal</button>
+        <button id="tab-route" class="tab-btn" onclick="switchTab('route')">3. Route Traceroute</button>
+        <button id="tab-dns" class="tab-btn" onclick="switchTab('dns')">4. Enregistrements DNS (DoH)</button>
+        <button id="tab-origin" class="tab-btn" onclick="switchTab('origin')">5. Certificats TLS &amp; Origine</button>
+        <button id="tab-cli" class="tab-btn" onclick="switchTab('cli')">6. Commandes Terminal</button>
       </div>
       <div class="active-target">
         Cible active : <strong id="activeTargetLabel">cloudflare.com</strong>
@@ -791,12 +885,53 @@
       </div>
     </section>
 
-    <!-- TAB 3: DNS RECORDS -->
+    <!-- TAB 3: ROUTE TRACEROUTE (SORTIE COLLÉE) -->
+    <section id="panel-route" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Visualiser une Route Traceroute</div>
+            <div class="card-subtitle">Collez la sortie de traceroute (macOS / Linux) ou tracert (Windows) : NetTrace la transforme en route visuelle.</div>
+          </div>
+          <span class="hop-badge">Analyse locale · hors ligne</span>
+        </div>
+        <div class="card-body">
+          <div class="rt-input-grid">
+            <div>
+              <textarea id="rtInput" class="rt-textarea" spellcheck="false" autocomplete="off"
+                placeholder="traceroute to 89.92.108.120 (89.92.108.120), 64 hops max, 40 byte packets&#10; 1  internetbox.home (192.168.1.1)  9.692 ms  4.237 ms *&#10; 2  * * *&#10; ..."></textarea>
+              <div class="rt-actions">
+                <button type="button" class="btn-primary" onclick="visualizeTraceroute()">
+                  <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="5" cy="6" r="2"></circle><circle cx="19" cy="18" r="2"></circle><path d="M7 6h7a3 3 0 0 1 0 6H10a3 3 0 0 0 0 6h7"></path></svg>
+                  <span>Visualiser la route</span>
+                </button>
+                <button type="button" class="btn-secondary" onclick="pasteTraceroute()">Coller</button>
+                <button type="button" class="btn-secondary" onclick="loadTracerouteExample()">Exemple</button>
+                <button type="button" class="btn-secondary" onclick="clearTraceroute()">Effacer</button>
+              </div>
+              <div id="rtError" class="rt-error" style="display:none;"></div>
+            </div>
+            <div class="rt-help">
+              Un navigateur ne peut pas lancer traceroute lui-même. Lancez-le dans un terminal puis collez le résultat ici :
+              <div style="margin-top:10px; color:#e4e4e7; font-weight:600;">macOS / Linux</div>
+              <div class="cli-code" id="rtCmdUnix">traceroute cloudflare.com</div>
+              <div style="color:#e4e4e7; font-weight:600;">Windows</div>
+              <div class="cli-code" id="rtCmdWin">tracert cloudflare.com</div>
+              Les lignes <span style="color:#e4e4e7; font-family:var(--font-mono);">* * *</span> sont des routeurs qui ne répondent pas : ce n'est pas forcément une panne.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="rtResult"></div>
+    </section>
+
+    <!-- TAB 4: DNS RECORDS -->
     <section id="panel-dns" class="tab-panel">
       <div id="dnsRecordsGrid" class="grid-2"></div>
     </section>
 
-    <!-- TAB 4: TLS & ORIGIN -->
+    <!-- TAB 5: TLS & ORIGIN -->
     <section id="panel-origin" class="tab-panel">
       <div class="card">
         <div class="card-header">
@@ -816,7 +951,7 @@
       </div>
     </section>
 
-    <!-- TAB 5: CLI -->
+    <!-- TAB 6: CLI -->
     <section id="panel-cli" class="tab-panel">
       <div class="card">
         <div class="card-header">
@@ -1612,6 +1747,7 @@
       currentState.target = rawInput;
       currentState.cleanDomain = clean;
       document.getElementById("activeTargetLabel").textContent = clean;
+      updateTracerouteCommands(clean);
       document.getElementById("statusDot").className = "dot loading";
       document.getElementById("statusText").textContent = `Interrogation DoH, GeoIP/ASN et crt.sh en cours pour ${clean}...`;
 
@@ -1658,6 +1794,485 @@
         <span class="summary-badge" style="color:var(--amber);">${geo.city}, ${geo.countryCode}</span>
       `;
     }
+
+    /* ===================== ROUTE TRACEROUTE (sortie collée) ===================== */
+    const RT_EXAMPLE = `traceroute 89.92.108.120
+traceroute to 89.92.108.120 (89.92.108.120), 64 hops max, 40 byte packets
+ 1  internetbox.home (192.168.1.1)  9.692 ms  4.237 ms *
+ 2  1.16.0.85.dynamic.cust.swisscom.net (85.0.16.1)  9.287 ms  8.052 ms  8.770 ms
+ 3  * * *
+ 4  i69lss-015-ae28.bb.ip-plus.net (193.134.95.182)  11.538 ms  93.220 ms  8.662 ms
+ 5  i69lsp-015-ae0.bb.ip-plus.net (138.187.129.54)  8.320 ms  8.343 ms  10.522 ms
+ 6  i00par-015-ae12.bb.ip-plus.net (138.187.129.231)  13.603 ms  13.747 ms  13.227 ms
+ 7  ixp.nine-ix.net (185.1.14.156)  13.838 ms  13.845 ms  13.832 ms
+ 8  i15-lef01-t2-62-34-3-229.ft.lns.abo.bbox.fr (62.34.3.229)  20.226 ms  21.596 ms  21.190 ms
+ 9  62.34.2.251 (62.34.2.251)  20.785 ms  20.073 ms  19.943 ms
+10  be5.cbr01-lyo.net.bbox.fr (212.194.171.140)  19.724 ms  19.486 ms  20.010 ms
+11  * * *
+12  212-195-253-105.abo.bbox.fr (212.195.253.105)  26.988 ms  21.535 ms  21.792 ms`;
+
+    const RT_CITY_HINTS = {
+      par: "Paris", lyo: "Lyon", lys: "Lyon", mrs: "Marseille", lil: "Lille", tls: "Toulouse", bod: "Bordeaux", nte: "Nantes",
+      gva: "Genève", gen: "Genève", zrh: "Zurich", lss: "Lausanne", lau: "Lausanne", bsl: "Bâle", brn: "Berne", ber: "Berne",
+      fra: "Francfort", ams: "Amsterdam", lon: "Londres", lhr: "Londres", mil: "Milan", mad: "Madrid", bru: "Bruxelles",
+      nyc: "New York", iad: "Ashburn", sjc: "San Jose", nrt: "Tokyo", sin: "Singapour"
+    };
+
+    let rtState = null;
+
+    function rtEsc(s) {
+      return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function rtIsIp(s) {
+      return /^\d{1,3}(\.\d{1,3}){3}$/.test(s) || (/^[0-9a-f:]+$/i.test(s) && s.includes(":") && s.length > 2);
+    }
+
+    function rtIsHostname(s) {
+      return /^[a-z0-9_-]+(\.[a-z0-9_-]+)+\.?$/i.test(s) && !/^\d+(\.\d+)?$/.test(s);
+    }
+
+    function rtPrivateKind(ip) {
+      const m = ip.match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
+      if (!m) return /^(fe80|fc|fd)/i.test(ip) ? "lan" : null;
+      const a = +m[1], b = +m[2];
+      if (a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168)) return "lan";
+      if (a === 100 && b >= 64 && b <= 127) return "cgnat";
+      return null;
+    }
+
+    function rtDomainOf(host) {
+      if (!host || rtIsIp(host)) return null;
+      const labels = host.replace(/\.$/, "").toLowerCase().split(".");
+      if (labels.length < 2) return null;
+      const sld = labels[labels.length - 2];
+      const take = (["co", "com", "net", "org", "ac", "gov", "ne", "or"].includes(sld) && labels.length > 2) ? 3 : 2;
+      return labels.slice(-take).join(".");
+    }
+
+    function rtCityHint(host) {
+      if (!host || rtIsIp(host)) return null;
+      const re = /(?:^|[\d.\-_])([a-z]{3})(?=[\d.\-_]|$)/gi;
+      let m;
+      while ((m = re.exec(host.toLowerCase())) !== null) {
+        if (RT_CITY_HINTS[m[1]]) return { code: m[1].toUpperCase(), city: RT_CITY_HINTS[m[1]] };
+        re.lastIndex = m.index + 1;
+      }
+      return null;
+    }
+
+    /* Analyse une sortie traceroute (BSD/macOS, Linux) ou tracert (Windows). */
+    function parseTraceroute(text) {
+      const result = { target: null, targetIp: null, maxHops: null, hops: [] };
+      const lines = String(text || "").replace(/\r/g, "").split("\n");
+      const tokenRe = /([^\s()\[\]]+)\s+\(([^)]+)\)|([^\s()\[\]]+)\s+\[([^\]]+)\]|<?\d+(?:[.,]\d+)?\s*ms\b|\*|!\S*|\S+/gi;
+
+      for (const rawLine of lines) {
+        const line = rawLine.replace(/\t/g, " ");
+        if (!line.trim()) continue;
+
+        let h = line.match(/^\s*traceroute6?\s+to\s+(\S+)\s+\(([^)]+)\)(?:,\s*(\d+)\s+hops)?/i);
+        if (h) { result.target = h[1]; result.targetIp = h[2]; result.maxHops = h[3] ? +h[3] : null; continue; }
+        h = line.match(/(?:tracing route to|d[ée]termination de l.itin[ée]raire vers|itin[ée]raire vers)\s+(\S+)(?:\s+\[([^\]]+)\])?/i);
+        if (h) { result.target = h[1]; result.targetIp = h[2] || (rtIsIp(h[1]) ? h[1] : null); continue; }
+        h = line.match(/(?:over a maximum of|avec un maximum de)\s+(\d+)/i);
+        if (h && !/^\s*\d+\s/.test(line)) { result.maxHops = +h[1]; continue; }
+
+        let hopNum = null, rest = null;
+        const mh = line.match(/^\s*(\d{1,3})\s+(.*)$/);
+        if (mh) { hopNum = +mh[1]; rest = mh[2]; }
+        else if (/^\s+\S/.test(line) && result.hops.length) { rest = line.trim(); }
+        else continue;
+
+        const probes = [];
+        const responders = [];
+        let current = null;
+        tokenRe.lastIndex = 0;
+        let t;
+        while ((t = tokenRe.exec(rest)) !== null) {
+          const tok = t[0];
+          if (t[1] || t[3]) {
+            current = { host: t[1] || t[3], ip: (t[2] || t[4]).trim() };
+            responders.push(current);
+          } else if (/ms$/i.test(tok)) {
+            const lt = tok.startsWith("<");
+            const v = parseFloat(tok.replace(/[<\sms]/gi, "").replace(",", "."));
+            probes.push({ rtt: v, lt, resp: current });
+          } else if (tok === "*") {
+            probes.push({ rtt: null, resp: null });
+          } else if (tok.startsWith("!")) {
+            if (probes.length) probes[probes.length - 1].flag = tok;
+          } else if (rtIsIp(tok) || rtIsHostname(tok)) {
+            current = { host: tok, ip: rtIsIp(tok) ? tok : null };
+            responders.push(current);
+          }
+        }
+        // tracert Windows : l'hôte vient après les mesures
+        if (responders.length) probes.forEach(p => { if (p.rtt !== null && !p.resp) p.resp = responders[0]; });
+
+        if (hopNum !== null) {
+          if (!probes.length && !responders.length) continue;
+          result.hops.push({ hop: hopNum, probes, responders });
+        } else {
+          const last = result.hops[result.hops.length - 1];
+          last.probes.push(...probes);
+          last.responders.push(...responders);
+        }
+      }
+
+      result.hops.forEach(hop => {
+        const seen = new Set();
+        hop.responders = hop.responders.filter(r => { const k = (r.ip || r.host); if (seen.has(k)) return false; seen.add(k); return true; });
+        const rtts = hop.probes.filter(p => p.rtt !== null).map(p => p.rtt);
+        hop.sent = hop.probes.length;
+        hop.received = rtts.length;
+        hop.timeout = hop.received === 0;
+        hop.min = rtts.length ? Math.min(...rtts) : null;
+        hop.max = rtts.length ? Math.max(...rtts) : null;
+        const sorted = [...rtts].sort((a, b) => a - b);
+        hop.median = sorted.length ? sorted[Math.floor((sorted.length - 1) / 2)] : null;
+        hop.avg = rtts.length ? rtts.reduce((a, b) => a + b, 0) / rtts.length : null;
+        const main = hop.responders[0] || null;
+        hop.host = main ? main.host : null;
+        hop.ip = main ? (main.ip || (rtIsIp(main.host) ? main.host : null)) : null;
+        hop.flags = hop.probes.map(p => p.flag).filter(Boolean);
+      });
+
+      if (!result.target && result.hops.length) {
+        const cmd = String(text).match(/(?:traceroute6?|tracert|mtr)\s+(?:-\S+\s+)*([^\s-]\S*)/i);
+        if (cmd) { result.target = cmd[1]; if (rtIsIp(cmd[1])) result.targetIp = cmd[1]; }
+      }
+      return result;
+    }
+
+    function rtLatencyColor(ms) {
+      if (ms === null) return "#71717a";
+      if (ms < 20) return "#10B981";
+      if (ms < 80) return "#F59E0B";
+      return "#f43f5e";
+    }
+
+    function rtFmt(ms) {
+      if (ms === null || ms === undefined) return "—";
+      return (ms < 10 ? ms.toFixed(2) : ms < 100 ? ms.toFixed(1) : Math.round(ms)) + " ms";
+    }
+
+    /* Ajoute rôle, réseau, anomalies et notes explicatives à chaque saut. */
+    function analyzeTraceroute(parsed) {
+      const hops = parsed.hops;
+      const lastIdx = hops.length - 1;
+      let prevAvg = null, prevDomain = null;
+      const lastAnswered = [...hops].reverse().find(h => !h.timeout) || null;
+      parsed.reached = !!(lastAnswered && parsed.targetIp && lastAnswered.ip === parsed.targetIp);
+
+      hops.forEach((h, i) => {
+        h.notes = [];
+        h.tags = [];
+        h.spikes = new Set();
+        const priv = h.ip ? rtPrivateKind(h.ip) : null;
+        const hostL = (h.host || "").toLowerCase();
+        h.domain = rtDomainOf(h.host);
+        h.city = rtCityHint(h.host);
+
+        if (h.timeout) {
+          const laterAnswer = hops.slice(i + 1).some(x => !x.timeout);
+          h.role = "timeout";
+          h.notes.push(laterAnswer
+            ? "<b>Aucune réponse.</b> Ce routeur ne renvoie pas de message ICMP (filtrage ou limitation). Le trafic passe bien : les sauts suivants répondent."
+            : "<b>Aucune réponse.</b> Plus rien ne répond à partir d'ici : la destination ou un pare-feu filtre les sondes, ou la route s'arrête.");
+          return;
+        }
+
+        if (priv === "lan") { h.role = "lan"; h.tags.push({ label: "Réseau local", color: "#10B981" }); }
+        else if (priv === "cgnat") { h.role = "cgnat"; h.tags.push({ label: "CGNAT opérateur", color: "#818cf8" }); }
+        else if (/(^|[.\-])(ix|ixp|ix\d+)([.\-]|$)|nine-ix|de-cix|decix|ams-ix|linx|france-ix|franceix|swissix|equinix-ix|lyonix|sfinx|mix-it|netnod/i.test(hostL)) {
+          h.role = "ixp"; h.tags.push({ label: "Point d'échange (IXP)", color: "#3B82F6" });
+        } else h.role = "transit";
+
+        if (i === lastIdx || (parsed.targetIp && h.ip === parsed.targetIp)) {
+          if (parsed.targetIp && h.ip === parsed.targetIp) { h.role = "destination"; h.tags.unshift({ label: "Destination", color: "#F59E0B" }); }
+        }
+        if (h.domain && h.role !== "lan") h.tags.push({ label: h.domain, color: "#a1a1aa" });
+        if (h.city) h.tags.push({ label: `${h.city.city} (${h.city.code})`, color: "#FBBF24", hint: true });
+        if (h.responders.length > 1) h.tags.push({ label: `${h.responders.length} routeurs (ECMP)`, color: "#818cf8" });
+
+        if (h.role === "lan" || h.role === "cgnat") h.domain = null;
+        h.netChange = (h.domain && h.domain !== prevDomain) ? h.domain : null;
+        if (h.domain) prevDomain = h.domain;
+
+        // Pic isolé sur une sonde
+        if (h.received >= 2) {
+          h.probes.forEach((p, pi) => {
+            if (p.rtt !== null && p.rtt > h.median * 2.5 && p.rtt - h.median > 25) h.spikes.add(pi);
+          });
+          if (h.spikes.size) {
+            const v = Math.max(...[...h.spikes].map(pi => h.probes[pi].rtt));
+            h.notes.push(`<b>Pic isolé à ${rtFmt(v)}</b> sur une sonde. Les routeurs traitent les réponses ICMP en basse priorité : si les sauts suivants restent bas, ce n'est pas une congestion.`);
+          }
+        }
+        // Base de comparaison robuste : médiane du saut
+        const base = h.median;
+        h.delta = (prevAvg !== null && base !== null) ? base - prevAvg : null;
+        if (h.delta !== null && h.delta >= 15) {
+          h.notes.push(`<b>Hausse de latence de +${rtFmt(h.delta)}</b> par rapport au saut précédent : lien longue distance ou changement de réseau.`);
+        }
+        if (h.received > 0 && h.received < h.sent) {
+          const lost = h.sent - h.received;
+          const isLast = h === lastAnswered;
+          h.notes.push(isLast
+            ? `<b>${lost}/${h.sent} sonde${lost > 1 ? "s" : ""} perdue${lost > 1 ? "s" : ""}</b> sur le dernier saut : perte réelle possible vers la destination.`
+            : `<b>${lost}/${h.sent} sonde${lost > 1 ? "s" : ""} sans réponse.</b> Fréquent sur les box et routeurs (limitation ICMP) ; sans gravité si les sauts suivants ne perdent rien.`);
+        }
+        if (h.flags.length) {
+          const meaning = { "!H": "hôte injoignable", "!N": "réseau injoignable", "!P": "protocole injoignable", "!X": "communication interdite par filtrage", "!A": "interdit par l'administrateur", "!S": "échec de routage source" };
+          h.notes.push(`<b>Code ${h.flags.join(", ")}</b> : ${meaning[h.flags[0]] || "message d'erreur ICMP"}.`);
+        }
+        if (base !== null) prevAvg = base;
+      });
+
+      const answered = hops.filter(h => !h.timeout);
+      const biggest = answered.filter(h => h.delta !== null).sort((a, b) => b.delta - a.delta)[0] || null;
+      parsed.stats = {
+        total: hops.length,
+        timeouts: hops.filter(h => h.timeout).length,
+        lastAnswered,
+        biggest: biggest && biggest.delta > 0 ? biggest : null,
+        maxRtt: answered.length ? Math.max(...answered.map(h => h.max)) : null,
+        networks: [...new Set(answered.map(h => h.domain).filter(Boolean))]
+      };
+      return parsed;
+    }
+
+    function renderTracerouteChart(p) {
+      const hops = p.hops;
+      const W = 1000, H = 260, padL = 48, padR = 18, padT = 18, padB = 36;
+      const answered = hops.filter(h => !h.timeout);
+      const top = Math.max(10, ...answered.map(h => h.max));
+      const yMax = top <= 30 ? Math.ceil(top / 5) * 5 : top <= 120 ? Math.ceil(top / 20) * 20 : Math.ceil(top / 50) * 50;
+      const n = hops.length;
+      const step = (W - padL - padR) / Math.max(n, 1);
+      const x = i => padL + step * i + step / 2;
+      const y = v => padT + (H - padT - padB) * (1 - v / yMax);
+      const ticks = 4;
+      let svg = `<svg class="rt-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Latence par saut">`;
+      for (let k = 0; k <= ticks; k++) {
+        const v = yMax * k / ticks, yy = y(v);
+        svg += `<line x1="${padL}" x2="${W - padR}" y1="${yy}" y2="${yy}" stroke="rgba(255,255,255,0.07)" ${k ? 'stroke-dasharray="3 5"' : ""}/>`;
+        svg += `<text x="${padL - 8}" y="${yy + 4}" text-anchor="end" fill="#71717a" font-family="JetBrains Mono, monospace" font-size="11">${Math.round(v)}</text>`;
+      }
+      svg += `<text x="${padL - 8}" y="${padT - 6}" text-anchor="end" fill="#71717a" font-family="JetBrains Mono, monospace" font-size="10">ms</text>`;
+      // ligne de médiane
+      const pts = hops.map((h, i) => h.timeout ? null : `${x(i)},${y(h.median)}`);
+      let path = "", pen = false;
+      pts.forEach(pt => { if (!pt) return; path += (pen ? " L" : "M") + pt; pen = true; });
+      svg += `<path d="${path}" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linejoin="round" opacity="0.9"/>`;
+      hops.forEach((h, i) => {
+        const cx = x(i);
+        svg += `<text x="${cx}" y="${H - 12}" text-anchor="middle" fill="#a1a1aa" font-family="JetBrains Mono, monospace" font-size="11">${h.hop}</text>`;
+        if (h.timeout) {
+          svg += `<circle cx="${cx}" cy="${y(0) - 8}" r="6" fill="none" stroke="#71717a" stroke-dasharray="2 2"/>`;
+          svg += `<text x="${cx}" y="${y(0) - 18}" text-anchor="middle" fill="#71717a" font-family="JetBrains Mono, monospace" font-size="12">*</text>`;
+          return;
+        }
+        const col = rtLatencyColor(h.median);
+        const bw = Math.min(16, step * 0.4);
+        svg += `<rect x="${cx - bw / 2}" y="${y(h.max)}" width="${bw}" height="${Math.max(2, y(h.min) - y(h.max))}" rx="3" fill="${col}" opacity="0.22"/>`;
+        h.probes.forEach((pr, pi) => {
+          if (pr.rtt === null) return;
+          const spike = h.spikes.has(pi);
+          svg += `<circle cx="${cx}" cy="${y(pr.rtt)}" r="${spike ? 3.5 : 2.2}" fill="${spike ? "#f43f5e" : col}" opacity="${spike ? 1 : 0.75}"/>`;
+        });
+        svg += `<circle cx="${cx}" cy="${y(h.median)}" r="5" fill="#0C101A" stroke="${col}" stroke-width="2.2"><title>Saut ${h.hop} · ${rtEsc(h.host || h.ip || "")} · médiane ${rtFmt(h.median)}</title></circle>`;
+      });
+      svg += `</svg>`;
+      return svg;
+    }
+
+    function renderTracerouteRoute(p) {
+      const maxMed = Math.max(1, ...p.hops.filter(h => !h.timeout).map(h => h.median));
+      let out = `
+        <div class="rt-hop">
+          <div class="rt-rail"><div class="rt-node is-endpoint" style="--node-color:#10B981;">
+            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8M12 16v4"></path></svg>
+          </div></div>
+          <div class="rt-body"><div class="rt-host">Votre appareil</div><div class="rt-ip" style="color:var(--text-muted);">Point de départ des sondes</div></div>
+        </div>`;
+      p.hops.forEach((h, i) => {
+        const next = p.hops[i + 1];
+        const cls = ["rt-hop", h.timeout ? "is-timeout" : "", next && next.timeout ? "next-timeout" : ""].join(" ");
+        if (h.netChange) out += `<div class="rt-net-change">Entrée dans le réseau <b>${rtEsc(h.netChange)}</b></div>`;
+        if (h.timeout) {
+          out += `
+            <div class="${cls}">
+              <div class="rt-rail"><div class="rt-node">${h.hop}</div></div>
+              <div class="rt-body">
+                <div class="rt-top"><div><div class="rt-host" style="color:var(--text-muted);">Routeur muet</div><div class="rt-ip" style="color:var(--text-dim);">${h.probes.map(() => "*").join(" ") || "* * *"}</div></div>
+                <div class="rt-avg" style="color:var(--text-dim);">— ms</div></div>
+                ${h.notes.map(n => `<div class="rt-note">${n}</div>`).join("")}
+              </div>
+            </div>`;
+          return;
+        }
+        const col = h.role === "destination" ? "#F59E0B" : rtLatencyColor(h.median);
+        const showIp = h.ip && h.ip !== h.host;
+        const probes = h.probes.map((pr, pi) => pr.rtt === null
+          ? `<span class="rt-probe lost">*</span>`
+          : `<span class="rt-probe${h.spikes.has(pi) ? " spike" : ""}">${pr.lt ? "&lt;" : ""}${rtFmt(pr.rtt)}${pr.flag ? " " + rtEsc(pr.flag) : ""}</span>`).join("");
+        const extra = h.responders.slice(1).map(r => `<div class="rt-ip" style="color:var(--text-muted);">+ ${rtEsc(r.host)}${r.ip && r.ip !== r.host ? ` (${rtEsc(r.ip)})` : ""}</div>`).join("");
+        const delta = h.delta === null ? "" : `<span class="rt-delta" style="color:${h.delta >= 15 ? "var(--rose)" : "var(--text-dim)"};">${h.delta >= 0 ? "+" : "−"}${rtFmt(Math.abs(h.delta))}</span>`;
+        out += `
+          <div class="${cls}">
+            <div class="rt-rail"><div class="rt-node" style="--node-color:${col};">${h.hop}</div></div>
+            <div class="rt-body">
+              <div class="rt-top">
+                <div style="min-width:0;">
+                  <div class="rt-host">${rtEsc(h.host || h.ip)}</div>
+                  ${showIp ? `<div class="rt-ip">${rtEsc(h.ip)}</div>` : ""}
+                  ${extra}
+                </div>
+                <div class="rt-avg" style="color:${col};" title="Médiane des sondes">${rtFmt(h.median)}${delta}</div>
+              </div>
+              <div class="rt-row">${probes}${h.tags.map(t => `<span class="rt-tag" style="color:${t.color};"${t.hint ? ' title="Indice déduit du nom d&#39;hôte"' : ""}>${rtEsc(t.label)}</span>`).join("")}</div>
+              <div class="rt-bar"><span style="width:${Math.max(3, (h.median / maxMed) * 100)}%; background:${col};"></span></div>
+              ${h.notes.map(n => `<div class="rt-note">${n}</div>`).join("")}
+            </div>
+          </div>`;
+      });
+      const dest = p.target ? `${rtEsc(p.target)}${p.targetIp && p.targetIp !== p.target ? ` (${rtEsc(p.targetIp)})` : ""}` : "Destination";
+      out += `
+        <div class="rt-hop">
+          <div class="rt-rail"><div class="rt-node is-endpoint" style="--node-color:${p.reached ? "#F59E0B" : "#f43f5e"};">
+            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="4"></circle></svg>
+          </div></div>
+          <div class="rt-body"><div class="rt-host">${dest}</div>
+            <div class="rt-ip" style="color:${p.reached ? "var(--emerald)" : "var(--rose)"};">${p.reached ? `Atteinte en ${p.stats.lastAnswered.hop} sauts` : p.targetIp ? "Non atteinte dans la sortie collée (dernier saut différent de la cible)" : "Cible non indiquée dans la sortie"}</div>
+          </div>
+        </div>`;
+      return out;
+    }
+
+    function renderTraceroute(p) {
+      const s = p.stats;
+      const last = s.lastAnswered;
+      const statTile = (label, value, sub, color) => `
+        <div class="rt-stat"><div class="rt-stat-label">${label}</div>
+        <div class="rt-stat-value" style="color:${color || "#fff"};">${value}</div><div class="rt-stat-sub">${sub || "&nbsp;"}</div></div>`;
+      const target = p.target || (last && (last.host || last.ip)) || "—";
+      const canAnalyze = p.target || p.targetIp;
+      document.getElementById("rtResult").innerHTML = `
+        <div class="rt-stats">
+          ${statTile("Destination", rtEsc(target), p.targetIp && p.targetIp !== p.target ? rtEsc(p.targetIp) : (p.reached ? "Atteinte" : "&nbsp;"), "var(--cyan)")}
+          ${statTile("Sauts", s.total, p.maxHops ? `sur ${p.maxHops} max` : "")}
+          ${statTile("Sans réponse", s.timeouts, s.timeouts ? `saut${s.timeouts > 1 ? "s" : ""} ${p.hops.filter(h => h.timeout).map(h => h.hop).join(", ")}` : "tous les sauts répondent", s.timeouts ? "var(--text-muted)" : "var(--emerald)")}
+          ${statTile("Latence finale", last ? rtFmt(last.median) : "—", last ? `médiane du saut ${last.hop}` : "", last ? rtLatencyColor(last.median) : null)}
+          ${statTile("Plus forte hausse", s.biggest ? "+" + rtFmt(s.biggest.delta) : "—", s.biggest ? `au saut ${s.biggest.hop}` : "", s.biggest && s.biggest.delta >= 15 ? "var(--rose)" : null)}
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Latence par Saut</div>
+              <div class="card-subtitle">Point cerclé = médiane des sondes, barre = écart min–max, point rouge = pic isolé.</div>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="rt-chart-wrap">${renderTracerouteChart(p)}</div>
+            <div class="rt-legend">
+              <span><i style="background:#10B981;"></i>&lt; 20 ms</span>
+              <span><i style="background:#F59E0B;"></i>20 – 80 ms</span>
+              <span><i style="background:#f43f5e;"></i>&gt; 80 ms ou pic</span>
+              <span><i style="background:transparent; border:1px dashed #71717a;"></i>sans réponse (*)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Route Saut par Saut</div>
+              <div class="card-subtitle">${s.networks.length ? `Réseaux traversés : ${s.networks.map(rtEsc).join(" → ")}` : "Chaîne des routeurs traversés jusqu'à la destination."}</div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn-secondary" onclick="exportTracerouteMarkdown()">&#8681; Route .MD</button>
+              ${canAnalyze ? `<button type="button" class="btn-secondary" onclick="quickTarget(rtState.targetIp || rtState.target); switchTab('map');">Analyser la cible</button>` : ""}
+            </div>
+          </div>
+          <div class="card-body"><div class="rt-route">${renderTracerouteRoute(p)}</div></div>
+        </div>`;
+    }
+
+    function visualizeTraceroute() {
+      const text = document.getElementById("rtInput").value;
+      const err = document.getElementById("rtError");
+      err.style.display = "none";
+      const parsed = parseTraceroute(text);
+      if (!parsed.hops.length) {
+        document.getElementById("rtResult").innerHTML = "";
+        err.textContent = text.trim()
+          ? "Aucun saut reconnu. Collez les lignes numérotées de la sortie traceroute / tracert (ex : « 1  routeur (192.168.1.1)  4.2 ms … »)."
+          : "Collez d'abord une sortie traceroute dans le champ ci-dessus.";
+        err.style.display = "block";
+        return;
+      }
+      rtState = analyzeTraceroute(parsed);
+      try { localStorage.setItem("nettrace-last-traceroute", text); } catch (e) {}
+      renderTraceroute(rtState);
+      document.getElementById("statusText").textContent = `Route analysée : ${rtState.stats.total} sauts${rtState.target ? " vers " + rtState.target : ""}, ${rtState.stats.timeouts} sans réponse.`;
+    }
+
+    async function pasteTraceroute() {
+      try {
+        const text = await navigator.clipboard.readText();
+        if (text) { document.getElementById("rtInput").value = text; visualizeTraceroute(); }
+      } catch (e) {
+        document.getElementById("rtInput").focus();
+        const err = document.getElementById("rtError");
+        err.textContent = "Le navigateur bloque la lecture du presse-papiers : collez avec Ctrl+V / Cmd+V dans le champ.";
+        err.style.display = "block";
+      }
+    }
+
+    function loadTracerouteExample() {
+      document.getElementById("rtInput").value = RT_EXAMPLE;
+      visualizeTraceroute();
+    }
+
+    function clearTraceroute() {
+      document.getElementById("rtInput").value = "";
+      document.getElementById("rtResult").innerHTML = "";
+      document.getElementById("rtError").style.display = "none";
+      rtState = null;
+      try { localStorage.removeItem("nettrace-last-traceroute"); } catch (e) {}
+    }
+
+    function updateTracerouteCommands(target) {
+      const u = document.getElementById("rtCmdUnix"), w = document.getElementById("rtCmdWin");
+      if (u) u.textContent = `traceroute ${target}`;
+      if (w) w.textContent = `tracert ${target}`;
+    }
+
+    function exportTracerouteMarkdown() {
+      if (!rtState) return;
+      const p = rtState;
+      const lines = [
+        `# Route traceroute — ${p.target || "destination inconnue"}${p.targetIp && p.targetIp !== p.target ? ` (${p.targetIp})` : ""}`,
+        `- **Date :** ${new Date().toISOString()}`,
+        `- **Sauts :** ${p.stats.total} (dont ${p.stats.timeouts} sans réponse)`,
+        `- **Destination atteinte :** ${p.reached ? "oui" : "non / inconnu"}`,
+        ``,
+        `| Saut | Hôte | IP | Sondes | Médiane | Remarques |`,
+        `|---|---|---|---|---|---|`,
+        ...p.hops.map(h => `| ${h.hop} | ${h.timeout ? "*" : (h.host || "")} | ${h.ip || ""} | ${h.probes.map(pr => pr.rtt === null ? "*" : rtFmt(pr.rtt)).join(" / ")} | ${rtFmt(h.median)} | ${h.notes.map(n => n.replace(/<[^>]+>/g, "")).join(" ")} |`)
+      ];
+      downloadBlob(lines.join("\n"), `nettrace-route-${(p.target || "trace").replace(/[^a-z0-9.-]/gi, "_")}.md`, "text/markdown");
+    }
+
+    (function restoreTraceroute() {
+      try {
+        const saved = localStorage.getItem("nettrace-last-traceroute");
+        if (saved) document.getElementById("rtInput").value = saved;
+      } catch (e) {}
+    })();
 
     function exportJson() {
       const payload = {
