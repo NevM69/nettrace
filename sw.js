@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nettrace-forensic-pwa-v3';
+const CACHE_NAME = 'nettrace-forensic-pwa-v4';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -29,12 +29,14 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
-  // Ne pas mettre en cache les appels API temps réel (DoH, GeoIP, crt.sh)
-  if (
-    url.hostname.includes('dns.google') ||
-    url.hostname.includes('ipwho.is') ||
-    url.hostname.includes('crt.sh')
-  ) {
+  // Ne pas mettre en cache les appels API temps réel (DoH, GeoIP, crt.sh, état des réseaux, carte des infrastructures)
+  const LIVE_HOSTS = [
+    'dns.google', 'ipwho.is', 'crt.sh',
+    'api.ioda.inetintel.cc.gatech.edu', 'stat.ripe.net',
+    'overpass-api.de', 'peeringdb.com', 'data.anfr.fr',
+    'api3.geo.admin.ch', 'wms.geo.admin.ch', 'nominatim.openstreetmap.org'
+  ];
+  if (LIVE_HOSTS.some((h) => url.hostname.includes(h)) || event.request.method !== 'GET') {
     event.respondWith(fetch(event.request));
     return;
   }
