@@ -626,6 +626,68 @@
     }
     .rt-empty { padding: 26px 18px; text-align: center; color: var(--text-muted); font-size: 13px; }
 
+    /* ===================== ÉTAT DES RÉSEAUX FAI ===================== */
+    .nx-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .nx-note { font-size: 12px; color: var(--text-muted); line-height: 1.6; }
+    .nx-note strong { color: #e4e4e7; }
+    .nx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+    .nx-op {
+      background: rgba(7, 11, 20, 0.7); border: 1px solid var(--border); border-radius: 14px;
+      padding: 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0;
+    }
+    .nx-op-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .nx-op-name { font-size: 14px; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .nx-op-asn { font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); }
+    .nx-state {
+      font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+      padding: 4px 9px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap;
+    }
+    .nx-ok { color: var(--emerald); }
+    .nx-warn { color: var(--amber); }
+    .nx-bad { color: var(--rose); }
+    .nx-unk { color: var(--text-dim); }
+    .nx-metric { font-family: var(--font-mono); font-size: 11.5px; color: var(--text-muted); display: flex; justify-content: space-between; gap: 8px; }
+    .nx-metric b { color: #e4e4e7; font-weight: 600; }
+    .nx-events { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); line-height: 1.55; }
+    .nx-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+    .nx-links .ext-link { font-size: 10.5px; padding: 5px 9px; }
+    .nx-country-title { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); margin: 18px 0 10px; }
+    .nx-country-title:first-child { margin-top: 0; }
+
+    /* ===================== CARTE DES INFRASTRUCTURES ===================== */
+    .ix-layout { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 0; }
+    .ix-side { padding: 16px; border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: 14px; }
+    .ix-map-wrap { position: relative; height: 560px; background: var(--bg-input); }
+    #infraMap { width: 100%; height: 100%; z-index: 1; background: #0b0f17; }
+    .ix-search { display: flex; gap: 6px; }
+    .ix-search input {
+      flex: 1; min-width: 0; background: var(--bg-input); border: 1px solid var(--border-light); border-radius: 10px;
+      color: #fff; padding: 9px 11px; font-family: var(--font-mono); font-size: 12px;
+    }
+    .ix-layer { display: flex; align-items: flex-start; gap: 9px; font-size: 12.5px; color: #e4e4e7; cursor: pointer; line-height: 1.35; }
+    .ix-layer input { margin-top: 2px; accent-color: #F59E0B; }
+    .ix-layer small { display: block; color: var(--text-dim); font-size: 11px; }
+    .ix-swatch { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; margin-top: 3px; border: 2px solid rgba(255,255,255,0.75); }
+    .ix-status { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); line-height: 1.55; min-height: 34px; }
+    .ix-status .err { color: var(--rose); }
+    .ix-hint {
+      position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 500;
+      background: rgba(9, 9, 11, 0.86); border: 1px solid rgba(245, 158, 11, 0.5); color: #fff;
+      font-family: var(--font-mono); font-size: 11px; padding: 7px 12px; border-radius: 999px; pointer-events: none;
+      white-space: nowrap;
+    }
+    .ix-pop-title { font-weight: 700; color: var(--cyan); font-size: 12px; margin-bottom: 4px; }
+    .ix-pop-row { color: #d4d4d8; }
+    .ix-pop-row span { color: var(--text-dim); }
+    .ix-pop-src { margin-top: 6px; color: var(--text-dim); font-size: 10px; }
+    .ix-pop-src a { color: var(--cyan); }
+    .leaflet-popup-content { max-height: 260px; overflow-y: auto; }
+    @media (max-width: 900px) {
+      .ix-layout { grid-template-columns: 1fr; }
+      .ix-side { border-right: none; border-bottom: 1px solid var(--border); }
+      .ix-map-wrap { height: 440px; }
+    }
+
     :focus-visible { outline: 2px solid rgba(245, 158, 11, 0.8); outline-offset: 2px; }
   </style>
 </head>
@@ -717,6 +779,8 @@
         <button id="tab-dns" class="tab-btn" onclick="switchTab('dns')">4. Enregistrements DNS (DoH)</button>
         <button id="tab-origin" class="tab-btn" onclick="switchTab('origin')">5. Certificats TLS &amp; Origine</button>
         <button id="tab-cli" class="tab-btn" onclick="switchTab('cli')">6. Commandes Terminal</button>
+        <button id="tab-netstatus" class="tab-btn" onclick="switchTab('netstatus')">7. État des Réseaux FAI</button>
+        <button id="tab-infra" class="tab-btn" onclick="switchTab('infra')">8. Antennes &amp; Centraux</button>
       </div>
       <div class="active-target">
         Cible active : <strong id="activeTargetLabel">cloudflare.com</strong>
@@ -961,6 +1025,80 @@
           </div>
         </div>
         <div id="cliCommandsContainer" class="card-body"></div>
+      </div>
+    </section>
+
+    <!-- TAB 7: ÉTAT DES RÉSEAUX FAI -->
+    <section id="panel-netstatus" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">État des Réseaux Internet &amp; Mobiles (Suisse · France)</div>
+            <div class="card-subtitle">Pannes détectées depuis l'extérieur (IODA) et santé du routage BGP (RIPEstat) pour chaque opérateur.</div>
+          </div>
+          <div class="nx-toolbar">
+            <span id="nxUpdated" class="hop-badge">Pas encore chargé</span>
+            <button type="button" class="btn-primary" onclick="loadNetStatus()">
+              <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"></path><path d="M21 3v5h-5"></path></svg>
+              <span>Actualiser</span>
+            </button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div id="nxMine" style="margin-bottom:16px;"></div>
+          <div id="nxCountries"></div>
+          <div id="nxOperators"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Comment lire ces résultats</div></div>
+        <div class="card-body nx-note">
+          <strong>Normal</strong> : aucune anomalie mesurée sur les 7 derniers jours. <strong>Incident récent</strong> : IODA a mesuré une baisse de joignabilité de l'opérateur pendant les 7 derniers jours. <strong>Panne probable</strong> : une baisse est en cours ou date de moins de 3 heures. <strong>Visibilité BGP</strong> : part des routeurs d'observation RIPE qui voient encore les adresses de l'opérateur (100 % = tout va bien).<br><br>
+          Limites : ces mesures sont faites depuis Internet. Une panne locale (votre quartier, une seule antenne, votre box) ou une panne de service (TV, téléphonie, messagerie) ne se voit pas forcément ici. Les liens « Signalements » ouvrent Downdetector / Allestörungen, qui recensent les plaintes d'utilisateurs. Les opérateurs ne publient pas d'API publique de leurs incidents.
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 8: ANTENNES & CENTRAUX -->
+    <section id="panel-infra" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Carte des Antennes, Répéteurs, Centraux &amp; Datacenters</div>
+            <div class="card-subtitle">Sources publiques : OFCOM (Suisse), ANFR (France), OpenStreetMap et PeeringDB. Zoomez sur une ville ou un quartier.</div>
+          </div>
+          <span id="ixCount" class="hop-badge">0 élément</span>
+        </div>
+        <div class="ix-layout">
+          <div class="ix-side">
+            <form class="ix-search" onsubmit="event.preventDefault(); ixSearchPlace();">
+              <input id="ixPlace" type="text" placeholder="Ville, adresse, NPA..." autocomplete="off">
+              <button type="submit" class="btn-secondary">Aller</button>
+            </form>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn-secondary" onclick="ixLocateMe()">📍 Ma position</button>
+              <button type="button" class="btn-primary" onclick="ixLoadArea(true)">Charger la zone</button>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              <label class="ix-layer"><input type="checkbox" id="ixL-antennas" checked onchange="ixLoadArea(true)"><span class="ix-swatch" style="background:#F59E0B"></span><span>Antennes &amp; répéteurs mobiles<small>Officiel : OFCOM (CH), ANFR (FR). Couleur = opérateur.</small></span></label>
+              <label class="ix-layer"><input type="checkbox" id="ixL-exchange" checked onchange="ixLoadArea(true)"><span class="ix-swatch" style="background:#3B82F6"></span><span>Centraux téléphoniques / NRA<small>Où arrivent l'ADSL, le VDSL et souvent la fibre (OSM).</small></span></label>
+              <label class="ix-layer"><input type="checkbox" id="ixL-cabinet" checked onchange="ixLoadArea(true)"><span class="ix-swatch" style="background:#10B981"></span><span>Armoires de rue, SR / PM fibre<small>Sous-répartiteurs cuivre et points de mutualisation fibre (OSM).</small></span></label>
+              <label class="ix-layer"><input type="checkbox" id="ixL-dc" checked onchange="ixLoadArea(true)"><span class="ix-swatch" style="background:#a855f7"></span><span>Datacenters &amp; points d'échange<small>Où les FAI s'interconnectent (PeeringDB + OSM).</small></span></label>
+              <label class="ix-layer"><input type="checkbox" id="ixL-osmmast" onchange="ixLoadArea(true)"><span class="ix-swatch" style="background:#f43f5e"></span><span>Pylônes télécom (OSM)<small>Complément communautaire, hors CH/FR aussi.</small></span></label>
+            </div>
+            <div id="ixStatus" class="ix-status">Zoomez sur une zone puis « Charger la zone ». Le chargement est automatique à partir du zoom 14.</div>
+            <div class="nx-note" style="font-size:11px;">
+              Données <strong>non exhaustives</strong> : les opérateurs ne publient pas l'emplacement exact de leurs équipements internes. Les centraux et armoires viennent des contributeurs OpenStreetMap ; les antennes viennent des registres officiels (OFCOM, ANFR).
+              Vérifier : <a class="ext-link" style="display:inline-block;margin-top:6px;" href="https://www.cartoradio.fr/" target="_blank" rel="noopener">Cartoradio (FR)</a>
+              <a class="ext-link" style="display:inline-block;margin-top:6px;" href="https://map.geo.admin.ch/?layers=ch.bakom.standorte-mobilfunkanlagen&lang=fr" target="_blank" rel="noopener">map.geo.admin.ch (CH)</a>
+              <a class="ext-link" style="display:inline-block;margin-top:6px;" href="https://maconnexioninternet.arcep.fr/" target="_blank" rel="noopener">Arcep : ma connexion</a>
+            </div>
+          </div>
+          <div class="ix-map-wrap">
+            <div id="infraMap"></div>
+            <div id="ixHint" class="ix-hint">Zoomez davantage pour voir les équipements</div>
+          </div>
+        </div>
       </div>
     </section>
   </main>
@@ -1733,6 +1871,11 @@
       if (tabId === "map" && mapMode === "leaflet" && leafletMap) {
         setTimeout(() => leafletMap.invalidateSize(), 60);
       }
+      if (tabId === "netstatus" && !nxLoaded) loadNetStatus();
+      if (tabId === "infra") {
+        initInfraMap();
+        setTimeout(() => infraMap && infraMap.invalidateSize(), 60);
+      }
     }
 
     function quickTarget(target) {
@@ -2418,6 +2561,496 @@ subprocess.run(["mtr", "-rwzbc", "10", target])
           console.warn('Enregistrement Service Worker ignoré :', err);
         });
       });
+    }
+
+    /* ===================== ÉTAT DES RÉSEAUX FAI ===================== */
+    const NX_IODA = "https://api.ioda.inetintel.cc.gatech.edu/v2";
+    const NX_OPERATORS = [
+      { cc: "CH", name: "Swisscom", asn: 3303, kind: "Fixe + mobile", dd: "https://allestoerungen.ch/stoerung/swisscom/" },
+      { cc: "CH", name: "Sunrise", asn: 6730, kind: "Fixe + mobile", dd: "https://allestoerungen.ch/stoerung/sunrise/" },
+      { cc: "CH", name: "Salt", asn: 15796, kind: "Mobile + fibre", dd: "https://allestoerungen.ch/stoerung/salt/" },
+      { cc: "CH", name: "Init7", asn: 13030, kind: "Fibre", dd: "https://allestoerungen.ch/stoerung/init7/" },
+      { cc: "CH", name: "Quickline", asn: 15600, kind: "Câble / fibre", dd: "https://allestoerungen.ch/stoerung/quickline/" },
+      { cc: "FR", name: "Orange", asn: 3215, kind: "Fixe + mobile", dd: "https://downdetector.fr/statut/orange/" },
+      { cc: "FR", name: "SFR", asn: 15557, kind: "Fixe + mobile", dd: "https://downdetector.fr/statut/sfr/" },
+      { cc: "FR", name: "Bouygues Telecom", asn: 5410, kind: "Fixe + mobile", dd: "https://downdetector.fr/statut/bouygues-telecom/" },
+      { cc: "FR", name: "Free", asn: 12322, kind: "Fixe (Freebox)", dd: "https://downdetector.fr/statut/free/" },
+      { cc: "FR", name: "Free Mobile", asn: 51207, kind: "Mobile", dd: "https://downdetector.fr/statut/free-mobile/" }
+    ];
+    const NX_COUNTRIES = { CH: "Suisse", FR: "France" };
+    let nxLoaded = false;
+
+    function nxEsc(v) {
+      return String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    async function nxFetchJson(url, timeoutMs = 25000) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, { signal: ctrl.signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.json();
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    function nxFmtDate(sec) {
+      return new Date(sec * 1000).toLocaleString("fr-CH", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+    }
+
+    function nxFmtDuration(sec) {
+      const m = Math.round(sec / 60);
+      if (m < 60) return `${m} min`;
+      const h = Math.floor(m / 60), r = m % 60;
+      return r ? `${h} h ${r}` : `${h} h`;
+    }
+
+    const NX_SOURCE_LABEL = { "ping-slash24": "sondes ping", "bgp": "routes BGP", "merit-nt": "télescope réseau", "gtr": "trafic Google" };
+
+    async function nxIodaEvents(entityType, code, days = 7) {
+      const until = Math.floor(Date.now() / 1000);
+      const from = until - days * 86400;
+      const json = await nxFetchJson(`${NX_IODA}/outages/events?entityType=${entityType}&entityCode=${encodeURIComponent(code)}&from=${from}&until=${until}&format=ioda&limit=50`);
+      return (json.data || []).filter(e => e && e.from).sort((a, b) => b.from - a.from);
+    }
+
+    async function nxRipeRouting(asn) {
+      const json = await nxFetchJson(`https://stat.ripe.net/data/routing-status/data.json?resource=AS${asn}`);
+      const d = json.data || {};
+      const vis = d.visibility || {};
+      const pct = (v) => v && v.total_ris_peers ? Math.round(100 * v.ris_peers_seeing / v.total_ris_peers) : null;
+      return {
+        v4: pct(vis.v4), v6: pct(vis.v6),
+        prefixes4: d.announced_space && d.announced_space.v4 ? d.announced_space.v4.prefixes : null,
+        prefixes6: d.announced_space && d.announced_space.v6 ? d.announced_space.v6.prefixes : null,
+        neighbours: d.observed_neighbours
+      };
+    }
+
+    function nxAssess(events, routing) {
+      const now = Date.now() / 1000;
+      if (events === null && routing === null) return { cls: "nx-unk", label: "Données indisponibles" };
+      const evs = events || [];
+      const ongoing = evs.find(e => (e.until || now) > now - 3 * 3600);
+      if (ongoing) return { cls: "nx-bad", label: "Panne probable" };
+      const minVis = routing ? Math.min(routing.v4 ?? 100, routing.v6 ?? 100) : 100;
+      if (minVis < 80) return { cls: "nx-warn", label: "Visibilité BGP réduite" };
+      if (evs.length) return { cls: "nx-warn", label: "Incident récent" };
+      return { cls: "nx-ok", label: "Normal" };
+    }
+
+    function nxEventsHtml(events) {
+      if (events === null) return `<div class="nx-events nx-unk">IODA injoignable pour le moment.</div>`;
+      if (!events.length) return `<div class="nx-events">Aucune panne mesurée sur 7 jours.</div>`;
+      const rows = events.slice(0, 3).map(e => {
+        const dur = e.until && e.from ? nxFmtDuration(e.until - e.from) : "en cours";
+        const src = NX_SOURCE_LABEL[e.datasource] || e.datasource || "";
+        return `• ${nxEsc(nxFmtDate(e.from))} — ${nxEsc(dur)}${src ? ` <span style="color:var(--text-dim)">(${nxEsc(src)})</span>` : ""}`;
+      }).join("<br>");
+      const more = events.length > 3 ? `<br><span style="color:var(--text-dim)">+ ${events.length - 3} autre(s)</span>` : "";
+      return `<div class="nx-events">${rows}${more}</div>`;
+    }
+
+    function nxOperatorCard(op, events, routing, extraTitle) {
+      const st = nxAssess(events, routing);
+      const vis = routing ? `${routing.v4 ?? "–"} % IPv4 · ${routing.v6 ?? "–"} % IPv6` : "indisponible";
+      const pref = routing && routing.prefixes4 != null ? `${routing.prefixes4} v4 · ${routing.prefixes6 ?? 0} v6` : "–";
+      return `
+        <div class="nx-op">
+          <div class="nx-op-top">
+            <div style="min-width:0;">
+              <div class="nx-op-name">${nxEsc(extraTitle || op.name)}</div>
+              <div class="nx-op-asn">AS${nxEsc(op.asn)}${op.kind ? " · " + nxEsc(op.kind) : ""}</div>
+            </div>
+            <span class="nx-state ${st.cls}">${st.label}</span>
+          </div>
+          <div class="nx-metric"><span>Visibilité BGP</span><b>${vis}</b></div>
+          <div class="nx-metric"><span>Préfixes annoncés</span><b>${pref}</b></div>
+          ${nxEventsHtml(events)}
+          <div class="nx-links">
+            <a class="ext-link" href="https://ioda.inetintel.cc.gatech.edu/asn/${encodeURIComponent(op.asn)}" target="_blank" rel="noopener">Graphe IODA</a>
+            <a class="ext-link" href="https://stat.ripe.net/AS${encodeURIComponent(op.asn)}" target="_blank" rel="noopener">RIPEstat</a>
+            ${op.dd ? `<a class="ext-link" href="${op.dd}" target="_blank" rel="noopener">Signalements</a>` : ""}
+          </div>
+        </div>`;
+    }
+
+    async function nxSafe(promise) {
+      try { return await promise; } catch (e) { console.warn("NetStatus:", e); return null; }
+    }
+
+    async function loadNetStatus() {
+      nxLoaded = true;
+      const badge = document.getElementById("nxUpdated");
+      badge.textContent = "Chargement…";
+      badge.style.color = "var(--amber)";
+      const opsBox = document.getElementById("nxOperators");
+      const ctryBox = document.getElementById("nxCountries");
+      opsBox.innerHTML = `<div class="nx-note">Interrogation d'IODA et de RIPEstat pour ${NX_OPERATORS.length} opérateurs…</div>`;
+
+      // Votre propre connexion (FAI détecté via ipwho.is)
+      nxRenderMine();
+
+      // Vue pays
+      const ctryResults = await Promise.all(Object.keys(NX_COUNTRIES).map(cc => nxSafe(nxIodaEvents("country", cc))));
+      ctryBox.innerHTML = `<div class="nx-country-title">Vue par pays (IODA, 7 jours)</div><div class="nx-grid">` +
+        Object.keys(NX_COUNTRIES).map((cc, i) => {
+          const ev = ctryResults[i];
+          const st = nxAssess(ev, ev === null ? null : {});
+          return `<div class="nx-op">
+            <div class="nx-op-top"><div class="nx-op-name">${NX_COUNTRIES[cc]}</div><span class="nx-state ${st.cls}">${st.label}</span></div>
+            ${nxEventsHtml(ev)}
+            <div class="nx-links"><a class="ext-link" href="https://ioda.inetintel.cc.gatech.edu/country/${cc}" target="_blank" rel="noopener">Tableau IODA ${cc}</a></div>
+          </div>`;
+        }).join("") + `</div>`;
+
+      // Opérateurs
+      const results = await Promise.all(NX_OPERATORS.map(op => Promise.all([
+        nxSafe(nxIodaEvents("asn", op.asn)),
+        nxSafe(nxRipeRouting(op.asn))
+      ])));
+      let html = "";
+      Object.keys(NX_COUNTRIES).forEach(cc => {
+        html += `<div class="nx-country-title">Opérateurs · ${NX_COUNTRIES[cc]}</div><div class="nx-grid">`;
+        NX_OPERATORS.forEach((op, i) => {
+          if (op.cc === cc) html += nxOperatorCard(op, results[i][0], results[i][1]);
+        });
+        html += `</div>`;
+      });
+      opsBox.innerHTML = html;
+
+      const failed = results.filter(r => r[0] === null && r[1] === null).length;
+      badge.textContent = failed === results.length
+        ? "Sources injoignables"
+        : `Mis à jour ${new Date().toLocaleTimeString("fr-CH", { hour: "2-digit", minute: "2-digit" })}`;
+      badge.style.color = failed === results.length ? "var(--rose)" : "var(--emerald)";
+    }
+
+    async function nxRenderMine() {
+      const box = document.getElementById("nxMine");
+      box.innerHTML = `<div class="nx-note">Détection de votre fournisseur d'accès…</div>`;
+      const me = await nxSafe(nxFetchJson("https://ipwho.is/", 12000));
+      const asn = me && me.connection && me.connection.asn;
+      if (!asn) {
+        box.innerHTML = `<div class="nx-note">Votre fournisseur d'accès n'a pas pu être détecté (bloqueur ou VPN ?).</div>`;
+        return;
+      }
+      const known = NX_OPERATORS.find(o => o.asn === Number(asn));
+      const op = known || { asn: Number(asn), name: me.connection.isp || me.connection.org || `AS${asn}`, kind: "" };
+      const [ev, rt] = await Promise.all([nxSafe(nxIodaEvents("asn", op.asn)), nxSafe(nxRipeRouting(op.asn))]);
+      box.innerHTML = `<div class="nx-country-title">Votre connexion actuelle (${nxEsc(me.city || "")} ${nxEsc(me.country_code || "")})</div>
+        <div class="nx-grid">${nxOperatorCard(op, ev, rt, `Vous : ${op.name}`)}</div>`;
+    }
+
+    /* ===================== CARTE DES INFRASTRUCTURES ===================== */
+    let infraMap = null;
+    let ixLayers = {};
+    let ixWmsCH = null;
+    let ixLoadTimer = null;
+    let ixLastKey = "";
+    let ixRequestId = 0;
+    const ixPeeringCache = {};
+
+    const IX_CH_BOX = { s: 45.8, w: 5.9, n: 47.85, e: 10.55 };
+    const IX_FR_BOX = { s: 41.3, w: -5.3, n: 51.15, e: 9.6 };
+
+    const IX_OPERATOR_COLORS = [
+      [/swisscom/i, "#3B82F6"], [/sunrise|upc/i, "#ec4899"], [/salt/i, "#a3e635"],
+      [/orange/i, "#ff7900"], [/sfr/i, "#e11d48"], [/bouygues/i, "#22d3ee"], [/free/i, "#d4d4d8"]
+    ];
+    function ixOperatorColor(name) {
+      for (const [re, c] of IX_OPERATOR_COLORS) if (re.test(name || "")) return c;
+      return "#F59E0B";
+    }
+
+    function ixBoxesIntersect(b, box) {
+      return !(b.getNorth() < box.s || b.getSouth() > box.n || b.getEast() < box.w || b.getWest() > box.e);
+    }
+
+    function initInfraMap() {
+      if (infraMap || !window.L) {
+        if (!window.L) document.getElementById("ixStatus").innerHTML = `<span class="err">Leaflet n'a pas pu être chargé (hors ligne ?).</span>`;
+        return;
+      }
+      infraMap = L.map("infraMap", { center: [46.6, 6.9], zoom: 8, minZoom: 4, maxZoom: 19 });
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap contributors · OFCOM · ANFR · PeeringDB",
+        maxZoom: 19
+      }).addTo(infraMap);
+
+      // Couche WMS officielle OFCOM (Suisse) pour la vue d'ensemble, hors du filtre « nuit » des tuiles
+      infraMap.createPane("ixWmsPane");
+      infraMap.getPane("ixWmsPane").style.zIndex = 350;
+      ixWmsCH = L.tileLayer.wms("https://wms.geo.admin.ch/", {
+        layers: "ch.bakom.standorte-mobilfunkanlagen", format: "image/png", transparent: true,
+        pane: "ixWmsPane", opacity: 0.9, attribution: "OFCOM / geo.admin.ch"
+      });
+
+      ["antennas", "exchange", "cabinet", "dc", "osmmast"].forEach(k => {
+        ixLayers[k] = L.layerGroup().addTo(infraMap);
+      });
+
+      infraMap.on("moveend", () => {
+        ixUpdateHint();
+        clearTimeout(ixLoadTimer);
+        ixLoadTimer = setTimeout(() => ixLoadArea(false), 900);
+      });
+      ixUpdateHint();
+      ixLoadArea(false);
+    }
+
+    function ixOn(k) { return document.getElementById(`ixL-${k}`).checked; }
+
+    function ixUpdateHint() {
+      if (!infraMap) return;
+      const z = infraMap.getZoom();
+      const hint = document.getElementById("ixHint");
+      hint.style.display = z < 12 ? "block" : "none";
+      hint.textContent = z < 12 ? "Zoomez davantage pour voir les centraux et les antennes en détail" : "";
+      const wantWms = ixOn("antennas") && z < 14 && ixBoxesIntersect(infraMap.getBounds(), IX_CH_BOX);
+      if (wantWms && !infraMap.hasLayer(ixWmsCH)) ixWmsCH.addTo(infraMap);
+      if (!wantWms && infraMap.hasLayer(ixWmsCH)) infraMap.removeLayer(ixWmsCH);
+    }
+
+    function ixSetStatus(html) { document.getElementById("ixStatus").innerHTML = html; }
+
+    function ixPopup(title, rows, source) {
+      const body = rows.filter(r => r && r[1] != null && r[1] !== "").map(r => `<div class="ix-pop-row"><span>${nxEsc(r[0])} :</span> ${nxEsc(r[1])}</div>`).join("");
+      return `<div class="ix-pop-title">${nxEsc(title)}</div>${body}<div class="ix-pop-src">${source}</div>`;
+    }
+
+    function ixMarker(lat, lon, color, radius, popupHtml, layer, square) {
+      const m = L.circleMarker([lat, lon], {
+        radius, color: "#ffffff", weight: square ? 2.5 : 1.5, fillColor: color, fillOpacity: 0.9
+      });
+      m.bindPopup(popupHtml, { maxWidth: 300 });
+      m.addTo(layer);
+      return m;
+    }
+
+    async function ixLoadArea(force) {
+      if (!infraMap) return;
+      ixUpdateHint();
+      const z = infraMap.getZoom();
+      const b = infraMap.getBounds();
+      if (!force && z < 14) { if (z < 12) ixSetStatus("Zoomez sur une ville (zoom 12+) puis « Charger la zone ». Chargement automatique dès le zoom 14."); return; }
+      const key = [b.toBBoxString(), z, ["antennas", "exchange", "cabinet", "dc", "osmmast"].map(ixOn).join("")].join("|");
+      if (!force && key === ixLastKey) return;
+      ixLastKey = key;
+      const reqId = ++ixRequestId;
+
+      Object.values(ixLayers).forEach(l => l.clearLayers());
+      const tasks = [];
+      const notes = [];
+
+      if (ixOn("dc")) tasks.push(["PeeringDB", ixLoadPeeringDb(b)]);
+      if (z < 12) {
+        notes.push("Zoom 12+ requis pour les centraux, armoires et antennes.");
+      } else {
+        const osmWanted = ixOn("exchange") || ixOn("cabinet") || ixOn("dc") || ixOn("osmmast");
+        if (osmWanted) tasks.push(["OpenStreetMap", ixLoadOverpass(b)]);
+        if (ixOn("antennas")) {
+          if (z < 13) notes.push("Antennes : zoom 13+ pour le détail (la Suisse reste visible en surimpression OFCOM).");
+          else {
+            if (ixBoxesIntersect(b, IX_CH_BOX)) tasks.push(["OFCOM", ixLoadOfcom(b)]);
+            if (ixBoxesIntersect(b, IX_FR_BOX)) tasks.push(["ANFR", ixLoadAnfr(b)]);
+            if (!ixBoxesIntersect(b, IX_CH_BOX) && !ixBoxesIntersect(b, IX_FR_BOX)) notes.push("Antennes officielles disponibles seulement pour la Suisse et la France (activez « Pylônes télécom (OSM) » ailleurs).");
+          }
+        }
+      }
+
+      if (!tasks.length) { ixSetStatus(notes.join("<br>") || "Aucune couche active."); ixCount(); return; }
+      ixSetStatus(`Chargement : ${tasks.map(t => t[0]).join(", ")}…` + (notes.length ? `<br>${notes.join("<br>")}` : ""));
+
+      const results = await Promise.all(tasks.map(([name, p]) => p.then(n => [name, n, null]).catch(e => [name, 0, e])));
+      if (reqId !== ixRequestId) return; // une requête plus récente a pris le relais
+      const lines = results.map(([name, n, err]) => err
+        ? `<span class="err">${name} : indisponible (${nxEsc(err.message || err)})</span>`
+        : `${name} : ${n} élément(s)`);
+      ixSetStatus(lines.concat(notes).join("<br>"));
+      ixCount();
+    }
+
+    function ixCount() {
+      let n = 0;
+      Object.values(ixLayers).forEach(l => { n += l.getLayers().length; });
+      document.getElementById("ixCount").textContent = `${n} élément${n > 1 ? "s" : ""}`;
+    }
+
+    /* --- Antennes officielles Suisse : OFCOM via api3.geo.admin.ch --- */
+    async function ixLoadOfcom(b) {
+      const env = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(v => v.toFixed(5)).join(",");
+      const url = `https://api3.geo.admin.ch/rest/services/all/MapServer/identify?geometry=${env}&geometryType=esriGeometryEnvelope&sr=4326&layers=all:ch.bakom.standorte-mobilfunkanlagen&tolerance=0&mapExtent=${env}&imageDisplay=800,600,96&returnGeometry=true&geometryFormat=geojson&lang=fr&limit=500`;
+      const json = await nxFetchJson(url);
+      const feats = json.results || [];
+      feats.forEach(f => {
+        const c = f.geometry && f.geometry.coordinates && (Array.isArray(f.geometry.coordinates[0]) ? f.geometry.coordinates[0] : f.geometry.coordinates);
+        if (!c) return;
+        const p = f.properties || {};
+        const name = p.station || p.label || "Station mobile";
+        const isSmall = /indoor|< ?6|klein|faible|très faible/i.test(`${p.typ_fr} ${p.power_fr}`);
+        ixMarker(c[1], c[0], ixOperatorColor(name), isSmall ? 5 : 7, ixPopup(name, [
+          ["Technologies", (p.techno_fr || "").replace(/^Technologie\s*/i, "")],
+          ["Type", p.typ_fr],
+          ["Puissance", (p.power_fr || "").replace(/^Classe de puissance\s*:\s*/i, "")],
+          ["Exploitation", p.adaptiv_fr],
+          ["Valeur limite", (p.agw_fr || "").replace(/^Valeur limite de l’installation\s*/i, "")],
+          ["Autorisation", p.bewilligung_fr]
+        ], `Source : OFCOM (registre officiel) · <a href="https://map.geo.admin.ch/?layers=ch.bakom.standorte-mobilfunkanlagen&lang=fr&center=${c[0]},${c[1]}" target="_blank" rel="noopener">geo.admin.ch</a>`), ixLayers.antennas);
+      });
+      return feats.length;
+    }
+
+    /* --- Antennes officielles France : ANFR (observatoire 2G/3G/4G/5G) --- */
+    async function ixLoadAnfr(b) {
+      const c = b.getCenter();
+      const radius = Math.min(6000, Math.round(c.distanceTo(b.getNorthEast())));
+      const url = `https://data.anfr.fr/d4c/api/records/1.0/search/?dataset=observatoire_2g_3g_4g&rows=3000&geofilter.distance=${c.lat.toFixed(5)},${c.lng.toFixed(5)},${radius}`;
+      const json = await nxFetchJson(url, 30000);
+      const sites = new Map();
+      (json.records || []).forEach(r => {
+        const f = r.fields || {};
+        let lat, lon;
+        if (Array.isArray(r.geometry && r.geometry.coordinates)) { lon = r.geometry.coordinates[0]; lat = r.geometry.coordinates[1]; }
+        else if (f.coordonnees) { [lat, lon] = String(f.coordonnees).split(",").map(s => parseFloat(s)); }
+        if (!isFinite(lat) || !isFinite(lon)) return;
+        const key = `${f.sup_id || ""}|${lat.toFixed(5)},${lon.toFixed(5)}`;
+        if (!sites.has(key)) sites.set(key, { lat, lon, ops: new Set(), gens: new Set(), sys: new Set(), status: new Set(), f });
+        const s = sites.get(key);
+        if (f.adm_lb_nom) s.ops.add(f.adm_lb_nom);
+        if (f.generation) s.gens.add(f.generation);
+        if (f.emr_lb_systeme) s.sys.add(f.emr_lb_systeme);
+        if (f.statut) s.status.add(f.statut);
+      });
+      sites.forEach(s => {
+        const f = s.f;
+        const ops = [...s.ops];
+        const addr = [f.adr_lb_add1, f.adr_lb_add2, f.adr_lb_add3, f.adr_nm_cp].filter(Boolean).join(", ");
+        const repeater = /r[ée]p[ée]teur/i.test(addr);
+        const title = (repeater ? "Répéteur · " : "Antenne · ") + (ops.join(" + ") || "Opérateur inconnu");
+        ixMarker(s.lat, s.lon, ops.length > 1 ? "#F59E0B" : ixOperatorColor(ops[0]), repeater ? 5 : 7, ixPopup(title, [
+          ["Générations", [...s.gens].sort().join(", ")],
+          ["Systèmes", [...s.sys].sort().join(", ")],
+          ["Statut", [...s.status].join(", ")],
+          ["Adresse", addr],
+          ["Hauteur support", f.sup_nm_haut ? `${f.sup_nm_haut} m` : ""],
+          ["Azimuts", f.list_azimut ? String(f.list_azimut).replace(/\|/g, "°, ") + "°" : ""],
+          ["N° support ANFR", f.sup_id]
+        ], `Source : ANFR (observatoire officiel) · <a href="https://www.cartoradio.fr/" target="_blank" rel="noopener">Cartoradio</a>`), ixLayers.antennas);
+      });
+      return sites.size;
+    }
+
+    /* --- Centraux, armoires, datacenters, pylônes : OpenStreetMap via Overpass --- */
+    async function ixLoadOverpass(b) {
+      const bbox = [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].map(v => v.toFixed(5)).join(",");
+      const parts = [];
+      if (ixOn("exchange")) parts.push(`nwr["telecom"="exchange"](${bbox});`, `nwr["building"="telephone_exchange"](${bbox});`);
+      if (ixOn("cabinet")) parts.push(`nwr["man_made"="street_cabinet"]["street_cabinet"~"^(telecom|telecommunication)$"](${bbox});`, `nwr["telecom"="connection_point"](${bbox});`, `nwr["telecom"="distribution_point"](${bbox});`);
+      if (ixOn("dc")) parts.push(`nwr["telecom"="data_center"](${bbox});`, `nwr["building"="data_center"](${bbox});`);
+      if (ixOn("osmmast")) parts.push(`node["man_made"~"^(mast|tower)$"]["tower:type"="communication"](${bbox});`, `node["communication:mobile_phone"="yes"](${bbox});`);
+      if (!parts.length) return 0;
+      const q = `[out:json][timeout:25];(${parts.join("")});out center tags 2000;`;
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 35000);
+      let json;
+      try {
+        const res = await fetch("https://overpass-api.de/api/interpreter", {
+          method: "POST", body: "data=" + encodeURIComponent(q),
+          headers: { "Content-Type": "application/x-www-form-urlencoded" }, signal: ctrl.signal
+        });
+        if (!res.ok) throw new Error(res.status === 429 ? "trop de requêtes, réessayez dans 1 min" : `HTTP ${res.status}`);
+        json = await res.json();
+      } finally { clearTimeout(timer); }
+
+      let n = 0;
+      (json.elements || []).forEach(el => {
+        const lat = el.lat ?? (el.center && el.center.lat);
+        const lon = el.lon ?? (el.center && el.center.lon);
+        if (lat == null || lon == null) return;
+        const t = el.tags || {};
+        let kind, layer, color, label, radius = 6;
+        if (t.telecom === "exchange" || t.building === "telephone_exchange") {
+          kind = "exchange"; color = "#3B82F6"; radius = 9;
+          label = "Central téléphonique / NRA";
+        } else if (t.telecom === "data_center" || t.building === "data_center") {
+          kind = "dc"; color = "#a855f7"; radius = 9; label = "Datacenter";
+        } else if (t.telecom === "connection_point" || t.telecom === "distribution_point") {
+          kind = "cabinet"; color = "#10B981"; radius = 5;
+          label = t.telecom === "connection_point" ? "Point de mutualisation / connexion" : "Point de distribution";
+        } else if (t.man_made === "street_cabinet") {
+          kind = "cabinet"; color = "#10B981"; radius = 5; label = "Armoire de rue télécom";
+        } else {
+          kind = "osmmast"; color = "#f43f5e"; radius = 6; label = "Pylône / antenne télécom";
+        }
+        if (!ixOn(kind)) return;
+        const medium = t["telecom:medium"] ? t["telecom:medium"].replace("fibre", "fibre optique").replace("copper", "cuivre (ADSL/VDSL)").replace("coaxial", "câble coaxial") : "";
+        ixMarker(lat, lon, color, radius, ixPopup(t.name || label, [
+          ["Type", label],
+          ["Opérateur", t.operator || t.owner],
+          ["Référence", t.ref || t["ref:FR:ARCEP"] || t["ref:FR:NRA"] || t["ref:NRA"]],
+          ["Support", medium],
+          ["Desserte", t["telecom:service"] || t["communication:mobile_phone"] && "téléphonie mobile"],
+          ["Adresse", [t["addr:street"], t["addr:housenumber"], t["addr:city"]].filter(Boolean).join(" ")]
+        ], `Source : OpenStreetMap (contributeurs) · <a href="https://www.openstreetmap.org/${el.type}/${el.id}" target="_blank" rel="noopener">voir l'objet</a>`), ixLayers[kind], kind === "exchange");
+        n++;
+      });
+      return n;
+    }
+
+    /* --- Datacenters et points d'échange : PeeringDB --- */
+    async function ixLoadPeeringDb(b) {
+      const countries = [];
+      if (ixBoxesIntersect(b, IX_CH_BOX)) countries.push("CH");
+      if (ixBoxesIntersect(b, IX_FR_BOX)) countries.push("FR");
+      if (!countries.length) return 0;
+      let n = 0;
+      for (const cc of countries) {
+        if (!ixPeeringCache[cc]) {
+          ixPeeringCache[cc] = nxFetchJson(`https://www.peeringdb.com/api/fac?country=${cc}&status=ok`, 30000)
+            .then(j => j.data || [])
+            .catch(e => { delete ixPeeringCache[cc]; throw e; });
+        }
+        const facs = await ixPeeringCache[cc];
+        facs.forEach(f => {
+          if (f.latitude == null || f.longitude == null) return;
+          if (!b.contains([f.latitude, f.longitude])) return;
+          ixMarker(f.latitude, f.longitude, "#a855f7", 9, ixPopup(f.name, [
+            ["Exploitant", f.org_name],
+            ["Adresse", [f.address1, f.zipcode, f.city].filter(Boolean).join(" ")],
+            ["Réseaux présents", f.net_count],
+            ["Points d'échange (IX)", f.ix_count],
+            ["Opérateurs de transport", f.carrier_count]
+          ], `Source : PeeringDB · <a href="https://www.peeringdb.com/fac/${encodeURIComponent(f.id)}" target="_blank" rel="noopener">fiche</a>`), ixLayers.dc, true);
+          n++;
+        });
+      }
+      return n;
+    }
+
+    async function ixSearchPlace() {
+      const q = document.getElementById("ixPlace").value.trim();
+      if (!q || !infraMap) return;
+      ixSetStatus(`Recherche de « ${nxEsc(q)} »…`);
+      try {
+        const res = await nxFetchJson(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ch,fr,de,it,at,be,lu&accept-language=fr&q=${encodeURIComponent(q)}`, 15000);
+        if (!res.length) { ixSetStatus(`<span class="err">Lieu introuvable : ${nxEsc(q)}</span>`); return; }
+        infraMap.setView([parseFloat(res[0].lat), parseFloat(res[0].lon)], 15);
+      } catch (e) {
+        ixSetStatus(`<span class="err">Recherche indisponible (${nxEsc(e.message)})</span>`);
+      }
+    }
+
+    function ixLocateMe() {
+      if (!navigator.geolocation || !infraMap) { ixSetStatus(`<span class="err">Géolocalisation non disponible.</span>`); return; }
+      ixSetStatus("Localisation en cours…");
+      navigator.geolocation.getCurrentPosition(
+        pos => infraMap.setView([pos.coords.latitude, pos.coords.longitude], 15),
+        err => ixSetStatus(`<span class="err">Position refusée ou indisponible (${nxEsc(err.message)}).</span>`),
+        { enableHighAccuracy: true, timeout: 12000 }
+      );
     }
 
     window.addEventListener("DOMContentLoaded", () => {
